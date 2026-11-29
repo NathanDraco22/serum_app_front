@@ -1,5 +1,7 @@
 import 'package:serum_business/serum_business.dart';
 
+import 'curva_glucosa_helper.dart';
+
 /// Definición de un formato de reporte clínico disponible para una orden.
 class SpecialReportFormat {
   final String id;
@@ -23,32 +25,30 @@ class SpecialReportFormat {
     label: 'Especial: Atópica 30-I',
     isSpecial: true,
   );
+
+  static const curvaGlucosa2h3pts = SpecialReportFormat(
+    id: 'curva_glucosa_2h_3pts',
+    label: 'Especial: Curva de Glucosa 2h (3 pts)',
+    isSpecial: true,
+  );
+
+  static const glucosuria2h3pts = SpecialReportFormat(
+    id: 'glucosuria_2h_3pts',
+    label: 'Especial: Glucosuria 2h (3 pts)',
+    isSpecial: true,
+  );
 }
 
 class _SpecialFormatRule {
   final SpecialReportFormat format;
-  final List<String> triggerParentExamKeywords;
-  final Set<String> triggerAllergenPrefixes;
+  final bool Function(OrderInDb order) matcher;
 
   const _SpecialFormatRule({
     required this.format,
-    required this.triggerParentExamKeywords,
-    required this.triggerAllergenPrefixes,
+    required this.matcher,
   });
 
-  bool matches(OrderInDb order) {
-    for (final r in order.results) {
-      final parentName = (r.parentExamName ?? '').trim().toLowerCase();
-      if (triggerParentExamKeywords.any(parentName.contains)) {
-        return true;
-      }
-      final prefix = Atopica30iHelper.extractAllergenPrefix(r.parameterName);
-      if (prefix != null && triggerAllergenPrefixes.contains(prefix)) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool matches(OrderInDb order) => matcher(order);
 }
 
 /// Diccionario/Registro de formatos especiales soportados por el frontend.
@@ -59,8 +59,28 @@ class SpecialReportRegistry {
   static final List<_SpecialFormatRule> _rules = [
     _SpecialFormatRule(
       format: SpecialReportFormat.atopica30i,
-      triggerParentExamKeywords: ['atópica 30-i', 'atopica 30-i'],
-      triggerAllergenPrefixes: Atopica30iHelper.orderedAllergenPrefixes.toSet(),
+      matcher: (order) {
+        final prefixes = Atopica30iHelper.orderedAllergenPrefixes.toSet();
+        for (final r in order.results) {
+          final parentName = (r.parentExamName ?? '').trim().toLowerCase();
+          if (parentName.contains('atópica 30-i') || parentName.contains('atopica 30-i')) {
+            return true;
+          }
+          final prefix = Atopica30iHelper.extractAllergenPrefix(r.parameterName);
+          if (prefix != null && prefixes.contains(prefix)) {
+            return true;
+          }
+        }
+        return false;
+      },
+    ),
+    _SpecialFormatRule(
+      format: SpecialReportFormat.curvaGlucosa2h3pts,
+      matcher: (order) => order.results.any(CurvaGlucosaHelper.matchesResult),
+    ),
+    _SpecialFormatRule(
+      format: SpecialReportFormat.glucosuria2h3pts,
+      matcher: (order) => order.results.any(Glucosuria2hHelper.matchesResult),
     ),
   ];
 

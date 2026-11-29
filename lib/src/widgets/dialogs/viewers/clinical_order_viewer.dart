@@ -12,11 +12,16 @@ import '../../../tools/exports/pdf/templates/atopica_30i_helper.dart';
 import '../../../tools/exports/pdf/templates/atopica_30i_pdf_template.dart';
 import '../../../tools/exports/pdf/templates/clinical_order_pdf_template.dart';
 import '../../../tools/exports/pdf/templates/clinical_order_study_group.dart';
+import '../../../tools/exports/pdf/templates/curva_glucosa_helper.dart';
+import '../../../tools/exports/pdf/templates/curva_glucosa_pdf_template.dart';
+import '../../../tools/exports/pdf/templates/glucosuria_pdf_template.dart';
 import '../../../tools/exports/pdf_export_tool.dart';
 import '../../../tools/formatters/thousands_separator_input_formatter.dart';
 import '../../common/app_cached_image.dart';
 import 'order_envelope_viewer.dart';
 import 'widgets/atopica_30i_special_view.dart';
+import 'widgets/curva_glucosa_special_view.dart';
+import 'widgets/glucosuria_special_view.dart';
 
 Future<void> showClinicalOrderViewerDialog(
   BuildContext context,
@@ -167,6 +172,24 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
   PdfTemplate _buildActiveTemplate() {
     if (_selectedFormat.id == SpecialReportFormat.atopica30i.id) {
       return Atopica30iPdfTemplate(
+        order: widget.order,
+        branch: widget.branch,
+        patientInfo: _patientInfo,
+        doctorInfo: _doctorInfo,
+        signer: _selectedSigner,
+      );
+    }
+    if (_selectedFormat.id == SpecialReportFormat.curvaGlucosa2h3pts.id) {
+      return CurvaGlucosaPdfTemplate(
+        order: widget.order,
+        branch: widget.branch,
+        patientInfo: _patientInfo,
+        doctorInfo: _doctorInfo,
+        signer: _selectedSigner,
+      );
+    }
+    if (_selectedFormat.id == SpecialReportFormat.glucosuria2h3pts.id) {
+      return GlucosuriaPdfTemplate(
         order: widget.order,
         branch: widget.branch,
         patientInfo: _patientInfo,
@@ -876,14 +899,33 @@ class ClinicalOrderViewerContent extends StatelessWidget {
           if (Atopica30iHelper.splitResults(order).others.isNotEmpty) ...[
             const SizedBox(height: 20),
           ],
+        ] else if (selectedFormat.id == SpecialReportFormat.curvaGlucosa2h3pts.id) ...[
+          CurvaGlucosaSpecialView(order: order),
+          if (CurvaGlucosaHelper.splitResults(order).others.isNotEmpty) ...[
+            const SizedBox(height: 20),
+          ],
+        ] else if (selectedFormat.id == SpecialReportFormat.glucosuria2h3pts.id) ...[
+          GlucosuriaSpecialView(order: order),
+          if (Glucosuria2hHelper.splitResults(order).others.isNotEmpty) ...[
+            const SizedBox(height: 20),
+          ],
         ],
-        if (selectedFormat.id != SpecialReportFormat.atopica30i.id ||
-            Atopica30iHelper.splitResults(order).others.isNotEmpty)
+        if (!selectedFormat.isSpecial ||
+            (selectedFormat.id == SpecialReportFormat.atopica30i.id &&
+                Atopica30iHelper.splitResults(order).others.isNotEmpty) ||
+            (selectedFormat.id == SpecialReportFormat.curvaGlucosa2h3pts.id &&
+                CurvaGlucosaHelper.splitResults(order).others.isNotEmpty) ||
+            (selectedFormat.id == SpecialReportFormat.glucosuria2h3pts.id &&
+                Glucosuria2hHelper.splitResults(order).others.isNotEmpty))
           Builder(
             builder: (context) {
               final effectiveOrder =
                   selectedFormat.id == SpecialReportFormat.atopica30i.id
                   ? Atopica30iHelper.filterOrder(order, Atopica30iHelper.splitResults(order).others)
+                  : selectedFormat.id == SpecialReportFormat.curvaGlucosa2h3pts.id
+                  ? CurvaGlucosaHelper.filterOrder(order, CurvaGlucosaHelper.splitResults(order).others)
+                  : selectedFormat.id == SpecialReportFormat.glucosuria2h3pts.id
+                  ? Glucosuria2hHelper.filterOrder(order, Glucosuria2hHelper.splitResults(order).others)
                   : order;
               final studyGroups = ClinicalOrderGrouper.groupResultsByStudy(effectiveOrder);
               final overallArea = ClinicalOrderGrouper.determineOverallClinicalArea(studyGroups);
