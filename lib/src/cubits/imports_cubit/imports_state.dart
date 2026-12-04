@@ -32,6 +32,12 @@ class ImportsUpdateSuccess extends ImportsState {
   const ImportsUpdateSuccess(this.result);
 }
 
+class ImportsReferenceValuesSuccess extends ImportsState {
+  final ReferenceValuesMigrationResult result;
+
+  const ImportsReferenceValuesSuccess(this.result);
+}
+
 class ImportsFailure extends ImportsState {
   final String message;
 

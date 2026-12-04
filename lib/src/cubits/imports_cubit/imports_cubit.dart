@@ -13,6 +13,8 @@ class ImportsCubit extends Cubit<ImportsState> {
   ImportCatalogResult? get lastResult => importsRepository.lastResult;
   ImportBranchPricesResult? get lastPricesResult => importsRepository.lastPricesResult;
   UpdateImportResult? get lastUpdateResult => importsRepository.lastUpdateResult;
+  ReferenceValuesMigrationResult? get lastReferenceValuesResult =>
+      importsRepository.lastReferenceValuesResult;
 
   Future<ImportCatalogResult?> importDefaultCatalog() async {
     emit(const ImportsLoading(message: 'Importando catálogo clínico maestro por defecto...'));
@@ -102,6 +104,24 @@ class ImportsCubit extends Cubit<ImportsState> {
       );
       if (isClosed) return result;
       emit(ImportsUpdateSuccess(result));
+      return result;
+    } catch (e) {
+      if (isClosed) return null;
+      emit(ImportsFailure(e.toString()));
+      return null;
+    }
+  }
+
+  Future<ReferenceValuesMigrationResult?> migrateReferenceValues({
+    required List<Map<String, dynamic>> tests,
+    String? fileName,
+  }) async {
+    final label = fileName != null ? ' desde "$fileName"' : '';
+    emit(ImportsLoading(message: 'Migrando rangos de referencia$label...'));
+    try {
+      final result = await importsRepository.migrateReferenceValues(tests: tests);
+      if (isClosed) return result;
+      emit(ImportsReferenceValuesSuccess(result));
       return result;
     } catch (e) {
       if (isClosed) return null;

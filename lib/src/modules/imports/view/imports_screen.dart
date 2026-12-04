@@ -9,6 +9,7 @@ import '../../../widgets/gates/permission_gate.dart';
 import '../widgets/branch_prices_import_card.dart';
 import '../widgets/catalog_update_card.dart';
 import '../widgets/new_lab_tests_json_card.dart';
+import '../widgets/reference_values_migration_card.dart';
 
 class ImportsScreen extends StatelessWidget {
   final ImportsCubit? cubit;
@@ -263,6 +264,13 @@ class _ImportsScaffold extends StatelessWidget {
 
                               const SizedBox(height: 24),
 
+                              // 3. Tarjeta: Migración de Valores de Referencia (JSON)
+                              ReferenceValuesMigrationCard(
+                                isLoading: isLoading,
+                              ),
+
+                              const SizedBox(height: 24),
+
                               // 3. Tarjeta: Sincronización y Actualización Incremental
                               CatalogUpdateCard(
                                 isLoading: isLoading,
@@ -286,6 +294,9 @@ class _ImportsScaffold extends StatelessWidget {
 
                               if (state is ImportsUpdateSuccess)
                                 _buildUpdateResultsCard(context, theme, state.result),
+
+                              if (state is ImportsReferenceValuesSuccess)
+                                _buildReferenceValuesResultsCard(context, theme, state.result),
 
                               if (state is ImportsPricesSuccess)
                                 _buildPricesResultsCard(context, theme, state.result),
@@ -703,6 +714,134 @@ class _ImportsScaffold extends StatelessWidget {
                 'Errores (${result.errors.length}): ${result.errors.join(' | ')}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReferenceValuesResultsCard(
+    BuildContext context,
+    ThemeData theme,
+    ReferenceValuesMigrationResult result,
+  ) {
+    final hasIssues =
+        result.notFoundCodes.isNotEmpty || result.skippedCodes.isNotEmpty;
+    final accentColor = hasIssues ? Colors.amber.shade800 : Colors.indigo;
+
+    return Card(
+      elevation: 0,
+      color: accentColor.withAlpha(15),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: accentColor.withAlpha(80)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  hasIssues
+                      ? Icons.warning_amber_rounded
+                      : Icons.check_circle_rounded,
+                  color: accentColor,
+                  size: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Resultado de Migración de Rangos',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: accentColor,
+                        ),
+                      ),
+                      Text(
+                        result.message,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  tooltip: 'Cerrar resumen',
+                  onPressed: () => context.read<ImportsCubit>().reset(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            const Divider(height: 1),
+            const SizedBox(height: 20),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 600;
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    _buildKpiCard(
+                      theme,
+                      title: 'Total Procesadas',
+                      value: result.totalProcessed.toString(),
+                      icon: Icons.inventory_rounded,
+                      color: Colors.blue,
+                      width: isCompact ? double.infinity : 170,
+                    ),
+                    _buildKpiCard(
+                      theme,
+                      title: 'Actualizadas',
+                      value: result.updatedCount.toString(),
+                      icon: Icons.tune_rounded,
+                      color: Colors.indigo,
+                      width: isCompact ? double.infinity : 170,
+                    ),
+                    _buildKpiCard(
+                      theme,
+                      title: 'No Encontradas',
+                      value: result.notFoundCodes.length.toString(),
+                      icon: Icons.search_off_rounded,
+                      color: Colors.orange.shade800,
+                      width: isCompact ? double.infinity : 170,
+                    ),
+                    _buildKpiCard(
+                      theme,
+                      title: 'Omitidas',
+                      value: result.skippedCodes.length.toString(),
+                      icon: Icons.skip_next_rounded,
+                      color: Colors.grey.shade700,
+                      width: isCompact ? double.infinity : 170,
+                    ),
+                  ],
+                );
+              },
+            ),
+            if (result.notFoundCodes.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Códigos no encontrados (${result.notFoundCodes.length}): ${result.notFoundCodes.join(', ')}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.orange.shade900,
+                ),
+              ),
+            ],
+            if (result.skippedCodes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Omitidas por no tener rangos (${result.skippedCodes.length}): ${result.skippedCodes.join(', ')}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
