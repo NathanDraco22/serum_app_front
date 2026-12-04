@@ -11,7 +11,8 @@ class ApiKeysLoaded extends ApiKeysState {
   ApiKeysLoaded(this.apiKeys);
 }
 
-class ApiKeysError extends ApiKeysState {
-  final String message;
-  ApiKeysError(this.message);
+class ApiKeysError extends ApiKeysState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ApiKeysError(this.error);
 }

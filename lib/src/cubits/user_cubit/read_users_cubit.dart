@@ -39,7 +39,7 @@ class ReadUserCubit extends Cubit<ReadUserState> {
       emit(ReadUserSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadUserError(e.toString()));
+      emit(ReadUserError(ApiError.fromException(e)));
     }
   }
 
@@ -51,11 +51,11 @@ class ReadUserCubit extends Cubit<ReadUserState> {
       if (item != null) {
         emit(ReadUserSuccess([item]));
       } else {
-        emit(ReadUserError('Not found'));
+        emit(ReadUserError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadUserError(e.toString()));
+      emit(ReadUserError(ApiError.fromException(e)));
     }
   }
 

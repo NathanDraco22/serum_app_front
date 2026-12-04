@@ -23,7 +23,8 @@ final class LabTestDeleted extends WriteLabTestSuccess {
   LabTestDeleted(super.item);
 }
 
-final class WriteLabTestError extends WriteLabTestState {
-  final String message;
-  WriteLabTestError(this.message);
+final class WriteLabTestError extends WriteLabTestState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteLabTestError(this.error);
 }

@@ -15,7 +15,7 @@ class WriteQuotationCubit extends Cubit<WriteQuotationState> {
       final item = await quotationsRepository.createQuotation(createQuotation);
       emit(QuotationCreated(item));
     } catch (e) {
-      emit(WriteQuotationError(e.toString()));
+      emit(WriteQuotationError(ApiError.fromException(e)));
     }
   }
 
@@ -26,10 +26,10 @@ class WriteQuotationCubit extends Cubit<WriteQuotationState> {
       if (item != null) {
         emit(QuotationUpdated(item));
       } else {
-        emit(WriteQuotationError('Not found'));
+        emit(WriteQuotationError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteQuotationError(e.toString()));
+      emit(WriteQuotationError(ApiError.fromException(e)));
     }
   }
 
@@ -40,10 +40,10 @@ class WriteQuotationCubit extends Cubit<WriteQuotationState> {
       if (item != null) {
         emit(QuotationDeleted(item));
       } else {
-        emit(WriteQuotationError('Not found'));
+        emit(WriteQuotationError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteQuotationError(e.toString()));
+      emit(WriteQuotationError(ApiError.fromException(e)));
     }
   }
 }

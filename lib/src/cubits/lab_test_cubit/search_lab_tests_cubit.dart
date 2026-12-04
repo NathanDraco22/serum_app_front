@@ -44,7 +44,7 @@ class SearchLabTestCubit extends Cubit<SearchLabTestState> {
       emit(SearchLabTestSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(SearchLabTestError(e.toString()));
+      emit(SearchLabTestError(ApiError.fromException(e)));
     }
   }
 

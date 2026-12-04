@@ -7,6 +7,7 @@ import '../../../cubits/app_session_cubit/app_session_cubit.dart';
 import '../../../cubits/report_cubit/report_cubit.dart';
 import '../../../cubits/report_cubit/report_state.dart';
 import '../../../widgets/gates/permission_gate.dart';
+import '../widgets/doctors_without_orders_view.dart';
 import '../widgets/financial_report_view.dart';
 import '../widgets/lab_tests_volume_view.dart';
 import '../widgets/pending_balances_view.dart';
@@ -135,6 +136,13 @@ class _ReportsView extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           _TabItem(
+            icon: Icons.person_off_outlined,
+            title: 'Sin Órdenes',
+            isSelected: state.activeTab == ReportTab.doctorsWithoutOrders,
+            onTap: () => cubit.changeTab(ReportTab.doctorsWithoutOrders),
+          ),
+          const SizedBox(width: 8),
+          _TabItem(
             icon: Icons.science_outlined,
             title: 'Volumen de Exámenes',
             isSelected: state.activeTab == ReportTab.labTestsVolume,
@@ -221,6 +229,14 @@ class _ReportsView extends StatelessWidget {
         }
         return TopDoctorsReportView(report: state.topDoctorsReport!);
 
+      case ReportTab.doctorsWithoutOrders:
+        if (state.doctorsWithoutOrdersReport == null) {
+          return const Center(child: Text('Sin información disponible.'));
+        }
+        return DoctorsWithoutOrdersView(
+          report: state.doctorsWithoutOrdersReport!,
+        );
+
       case ReportTab.labTestsVolume:
         if (state.labTestsVolumeReport == null) {
           return const Center(child: Text('Sin información disponible.'));
@@ -257,6 +273,8 @@ class _ReportsView extends StatelessWidget {
         return state.financialReport != null;
       case ReportTab.topDoctors:
         return state.topDoctorsReport != null;
+      case ReportTab.doctorsWithoutOrders:
+        return state.doctorsWithoutOrdersReport != null;
       case ReportTab.labTestsVolume:
         return state.labTestsVolumeReport != null;
       case ReportTab.pendingBalances:

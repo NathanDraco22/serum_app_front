@@ -15,7 +15,7 @@ class WriteLabTestCubit extends Cubit<WriteLabTestState> {
       final item = await labTestsRepository.createLabTest(createLabTest);
       emit(LabTestCreated(item));
     } catch (e) {
-      emit(WriteLabTestError(e.toString()));
+      emit(WriteLabTestError(ApiError.fromException(e)));
     }
   }
 
@@ -26,10 +26,10 @@ class WriteLabTestCubit extends Cubit<WriteLabTestState> {
       if (item != null) {
         emit(LabTestUpdated(item));
       } else {
-        emit(WriteLabTestError('Not found'));
+        emit(WriteLabTestError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteLabTestError(e.toString()));
+      emit(WriteLabTestError(ApiError.fromException(e)));
     }
   }
 
@@ -40,10 +40,10 @@ class WriteLabTestCubit extends Cubit<WriteLabTestState> {
       if (item != null) {
         emit(LabTestDeleted(item));
       } else {
-        emit(WriteLabTestError('Not found'));
+        emit(WriteLabTestError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteLabTestError(e.toString()));
+      emit(WriteLabTestError(ApiError.fromException(e)));
     }
   }
 }

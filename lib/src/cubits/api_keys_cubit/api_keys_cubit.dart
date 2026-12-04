@@ -14,7 +14,7 @@ class ApiKeysCubit extends Cubit<ApiKeysState> {
       final keys = await apiKeysRepository.getAllApiKeys();
       emit(ApiKeysLoaded(keys));
     } catch (e) {
-      emit(ApiKeysError(e.toString()));
+      emit(ApiKeysError(ApiError.fromException(e)));
     }
   }
 
@@ -34,7 +34,7 @@ class ApiKeysCubit extends Cubit<ApiKeysState> {
       await loadApiKeys();
       return created;
     } catch (e) {
-      emit(ApiKeysError("Error creando llave: ${e.toString()}"));
+      emit(ApiKeysError(ApiError.fromException(e)));
       return null;
     }
   }
@@ -44,7 +44,7 @@ class ApiKeysCubit extends Cubit<ApiKeysState> {
       await apiKeysRepository.toggleApiKeyStatus(keyId, isActive);
       await loadApiKeys();
     } catch (e) {
-      emit(ApiKeysError("Error al cambiar estado: ${e.toString()}"));
+      emit(ApiKeysError(ApiError.fromException(e)));
     }
   }
 
@@ -53,7 +53,7 @@ class ApiKeysCubit extends Cubit<ApiKeysState> {
       await apiKeysRepository.deleteApiKey(keyId);
       await loadApiKeys();
     } catch (e) {
-      emit(ApiKeysError("Error al eliminar llave: ${e.toString()}"));
+      emit(ApiKeysError(ApiError.fromException(e)));
     }
   }
 }

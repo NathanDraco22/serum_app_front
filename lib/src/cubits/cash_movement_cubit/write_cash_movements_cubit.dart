@@ -18,7 +18,7 @@ class WriteCashMovementCubit extends Cubit<WriteCashMovementState> {
       emit(WriteCashMovementInitial());
       return item;
     } catch (error) {
-      emit(WriteCashMovementError(error.toString()));
+      emit(WriteCashMovementError(ApiError.fromException(error)));
       return null;
     }
   }
@@ -30,13 +30,17 @@ class WriteCashMovementCubit extends Cubit<WriteCashMovementState> {
       final item = await cashMovementsRepository.updateCashMovementById(
           cashMovementId, cashMovement);
       if (item == null) {
-        emit(const WriteCashMovementError("CashMovement not found"));
+        emit(
+          const WriteCashMovementError(
+            ApiError(code: 'CASH_MOVEMENT_NOT_FOUND'),
+          ),
+        );
       } else {
         emit(CashMovementUpdated(item));
         emit(WriteCashMovementInitial());
       }
     } catch (error) {
-      emit(WriteCashMovementError(error.toString()));
+      emit(WriteCashMovementError(ApiError.fromException(error)));
     }
   }
 
@@ -46,13 +50,17 @@ class WriteCashMovementCubit extends Cubit<WriteCashMovementState> {
       final item = await cashMovementsRepository
           .deleteCashMovementById(cashMovementId);
       if (item == null) {
-        emit(const WriteCashMovementError("CashMovement not found"));
+        emit(
+          const WriteCashMovementError(
+            ApiError(code: 'CASH_MOVEMENT_NOT_FOUND'),
+          ),
+        );
       } else {
         emit(CashMovementDeleted(item));
         emit(WriteCashMovementInitial());
       }
     } catch (error) {
-      emit(WriteCashMovementError(error.toString()));
+      emit(WriteCashMovementError(ApiError.fromException(error)));
     }
   }
 }

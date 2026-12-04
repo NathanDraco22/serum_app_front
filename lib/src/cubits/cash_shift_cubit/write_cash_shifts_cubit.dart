@@ -18,7 +18,7 @@ class WriteCashShiftCubit extends Cubit<WriteCashShiftState> {
       emit(WriteCashShiftInitial());
       return item;
     } catch (error) {
-      emit(WriteCashShiftError(error.toString()));
+      emit(WriteCashShiftError(ApiError.fromException(error)));
       return null;
     }
   }
@@ -39,7 +39,7 @@ class WriteCashShiftCubit extends Cubit<WriteCashShiftState> {
       emit(WriteCashShiftInitial());
       return item;
     } catch (error) {
-      emit(WriteCashShiftError(error.toString()));
+      emit(WriteCashShiftError(ApiError.fromException(error)));
       return null;
     }
   }
@@ -49,13 +49,13 @@ class WriteCashShiftCubit extends Cubit<WriteCashShiftState> {
     try {
       final item = await _repository.updateCashShiftById(shiftId, cashShift);
       if (item == null) {
-        emit(WriteCashShiftError("CashShift not found"));
+        emit(WriteCashShiftError(const ApiError(code: 'CASH_SHIFT_NOT_FOUND')));
       } else {
         emit(CashShiftUpdated(item));
         emit(WriteCashShiftInitial());
       }
     } catch (error) {
-      emit(WriteCashShiftError(error.toString()));
+      emit(WriteCashShiftError(ApiError.fromException(error)));
     }
   }
 
@@ -64,13 +64,13 @@ class WriteCashShiftCubit extends Cubit<WriteCashShiftState> {
     try {
       final item = await _repository.deleteCashShiftById(shiftId);
       if (item == null) {
-        emit(WriteCashShiftError("CashShift not found"));
+        emit(WriteCashShiftError(const ApiError(code: 'CASH_SHIFT_NOT_FOUND')));
       } else {
         emit(CashShiftDeleted(item));
         emit(WriteCashShiftInitial());
       }
     } catch (error) {
-      emit(WriteCashShiftError(error.toString()));
+      emit(WriteCashShiftError(ApiError.fromException(error)));
     }
   }
 }

@@ -23,7 +23,8 @@ final class RoleDeleted extends WriteRoleSuccess {
   RoleDeleted(super.item);
 }
 
-final class WriteRoleError extends WriteRoleState {
-  final String message;
-  WriteRoleError(this.message);
+final class WriteRoleError extends WriteRoleState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteRoleError(this.error);
 }

@@ -15,7 +15,7 @@ class WritePatientCubit extends Cubit<WritePatientState> {
       final item = await patientsRepository.createPatient(createPatient);
       emit(PatientCreated(item));
     } catch (e) {
-      emit(WritePatientError(e.toString()));
+      emit(WritePatientError(ApiError.fromException(e)));
     }
   }
 
@@ -26,10 +26,10 @@ class WritePatientCubit extends Cubit<WritePatientState> {
       if (item != null) {
         emit(PatientUpdated(item));
       } else {
-        emit(WritePatientError('Not found'));
+        emit(WritePatientError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WritePatientError(e.toString()));
+      emit(WritePatientError(ApiError.fromException(e)));
     }
   }
 
@@ -40,10 +40,10 @@ class WritePatientCubit extends Cubit<WritePatientState> {
       if (item != null) {
         emit(PatientDeleted(item));
       } else {
-        emit(WritePatientError('Not found'));
+        emit(WritePatientError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WritePatientError(e.toString()));
+      emit(WritePatientError(ApiError.fromException(e)));
     }
   }
 }

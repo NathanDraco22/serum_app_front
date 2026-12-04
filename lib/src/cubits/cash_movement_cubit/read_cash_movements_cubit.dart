@@ -29,7 +29,7 @@ class ReadCashMovementCubit extends Cubit<ReadCashMovementState> {
       emit(ReadCashMovementSuccess(items));
     } catch (error) {
       if (isClosed) return;
-      emit(ReadCashMovementError(error.toString()));
+      emit(ReadCashMovementError(ApiError.fromException(error)));
     }
   }
 
@@ -40,13 +40,14 @@ class ReadCashMovementCubit extends Cubit<ReadCashMovementState> {
           await cashMovementsRepository.getCashMovementById(cashMovementId);
       if (isClosed) return;
       if (item == null) {
-        emit(const ReadCashMovementError("CashMovement not found"));
+        emit(const ReadCashMovementError(
+            ApiError(code: 'CASH_MOVEMENT_NOT_FOUND')));
       } else {
         emit(ReadCashMovementSuccess([item]));
       }
     } catch (error) {
       if (isClosed) return;
-      emit(ReadCashMovementError(error.toString()));
+      emit(ReadCashMovementError(ApiError.fromException(error)));
     }
   }
 

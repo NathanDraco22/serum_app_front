@@ -71,7 +71,7 @@ class SearchPatientCubit extends Cubit<SearchPatientState> {
       emit(SearchPatientSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(SearchPatientError(e.toString()));
+      emit(SearchPatientError(ApiError.fromException(e)));
     }
   }
 

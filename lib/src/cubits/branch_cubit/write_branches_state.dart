@@ -23,7 +23,8 @@ final class BranchDeleted extends WriteBranchSuccess {
   BranchDeleted(super.item);
 }
 
-final class WriteBranchError extends WriteBranchState {
-  final String message;
-  WriteBranchError(this.message);
+final class WriteBranchError extends WriteBranchState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteBranchError(this.error);
 }

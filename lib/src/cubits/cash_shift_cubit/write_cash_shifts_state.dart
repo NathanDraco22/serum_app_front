@@ -27,7 +27,10 @@ final class CashShiftDeleted extends WriteCashShiftSuccess {
   CashShiftDeleted(super.item);
 }
 
-final class WriteCashShiftError extends WriteCashShiftState {
-  final String message;
-  WriteCashShiftError(this.message);
+final class WriteCashShiftError extends WriteCashShiftState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+
+  WriteCashShiftError(this.error);
 }

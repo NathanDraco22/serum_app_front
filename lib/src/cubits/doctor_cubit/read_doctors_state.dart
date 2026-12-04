@@ -39,7 +39,8 @@ final class ReadDoctorRefreshing extends ReadDoctorSuccess {
       );
 }
 
-final class ReadDoctorError extends ReadDoctorState {
-  final String message;
-  ReadDoctorError(this.message);
+final class ReadDoctorError extends ReadDoctorState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadDoctorError(this.error);
 }

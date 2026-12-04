@@ -25,7 +25,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }
@@ -39,7 +39,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }
@@ -63,7 +63,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }
@@ -85,7 +85,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }
@@ -107,7 +107,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }
@@ -125,7 +125,7 @@ class ImportsCubit extends Cubit<ImportsState> {
       return result;
     } catch (e) {
       if (isClosed) return null;
-      emit(ImportsFailure(e.toString()));
+      emit(ImportsFailure(ApiError.fromException(e)));
       return null;
     }
   }

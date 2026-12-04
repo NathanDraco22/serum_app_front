@@ -52,7 +52,7 @@ class ReadLabTestCubit extends Cubit<ReadLabTestState> {
       emit(ReadLabTestSuccess(sortedItems));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadLabTestError(e.toString()));
+      emit(ReadLabTestError(ApiError.fromException(e)));
     }
   }
 
@@ -65,11 +65,11 @@ class ReadLabTestCubit extends Cubit<ReadLabTestState> {
       if (item != null) {
         emit(ReadLabTestSuccess([item]));
       } else {
-        emit(ReadLabTestError('Not found'));
+        emit(ReadLabTestError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadLabTestError(e.toString()));
+      emit(ReadLabTestError(ApiError.fromException(e)));
     }
   }
 

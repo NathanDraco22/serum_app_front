@@ -39,7 +39,9 @@ final class ReadQuotationRefreshing extends ReadQuotationSuccess {
       );
 }
 
-final class ReadQuotationError extends ReadQuotationState {
-  final String message;
-  ReadQuotationError(this.message);
+final class ReadQuotationError extends ReadQuotationState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadQuotationError(this.error);
 }

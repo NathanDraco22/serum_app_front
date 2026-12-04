@@ -39,7 +39,7 @@ class ReadOrderCubit extends Cubit<ReadOrderState> {
       emit(ReadOrderSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadOrderError(e.toString()));
+      emit(ReadOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -65,11 +65,11 @@ class ReadOrderCubit extends Cubit<ReadOrderState> {
       if (item != null) {
         emit(ReadOrderSuccess([item]));
       } else {
-        emit(ReadOrderError('Not found'));
+        emit(ReadOrderError(const ApiError(code: 'ORDER_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadOrderError(e.toString()));
+      emit(ReadOrderError(ApiError.fromException(e)));
     }
   }
 

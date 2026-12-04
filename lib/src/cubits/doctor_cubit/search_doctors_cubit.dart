@@ -18,7 +18,7 @@ class SearchDoctorCubit extends Cubit<SearchDoctorState> {
       );
       emit(SearchDoctorSuccess(items));
     } catch (e) {
-      emit(SearchDoctorError(e.toString()));
+      emit(SearchDoctorError(ApiError.fromException(e)));
     }
   }
 

@@ -23,7 +23,9 @@ final class ReceiptDeleted extends WriteReceiptSuccess {
   ReceiptDeleted(super.item);
 }
 
-final class WriteReceiptError extends WriteReceiptState {
-  final String message;
-  WriteReceiptError(this.message);
+final class WriteReceiptError extends WriteReceiptState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+
+  WriteReceiptError(this.error);
 }

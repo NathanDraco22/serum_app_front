@@ -12,7 +12,8 @@ class SearchDoctorSuccess extends SearchDoctorState {
   SearchDoctorSuccess(this.items);
 }
 
-final class SearchDoctorError extends SearchDoctorState {
-  final String message;
-  SearchDoctorError(this.message);
+final class SearchDoctorError extends SearchDoctorState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  SearchDoctorError(this.error);
 }

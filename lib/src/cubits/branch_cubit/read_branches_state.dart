@@ -39,7 +39,8 @@ final class ReadBranchRefreshing extends ReadBranchSuccess {
       );
 }
 
-final class ReadBranchError extends ReadBranchState {
-  final String message;
-  ReadBranchError(this.message);
+final class ReadBranchError extends ReadBranchState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadBranchError(this.error);
 }

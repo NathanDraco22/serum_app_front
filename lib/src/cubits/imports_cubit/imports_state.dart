@@ -38,8 +38,9 @@ class ImportsReferenceValuesSuccess extends ImportsState {
   const ImportsReferenceValuesSuccess(this.result);
 }
 
-class ImportsFailure extends ImportsState {
-  final String message;
+class ImportsFailure extends ImportsState with ErrorMessageMixin {
+  @override
+  final ApiError error;
 
-  const ImportsFailure(this.message);
+  const ImportsFailure(this.error);
 }

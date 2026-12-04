@@ -23,7 +23,8 @@ final class PatientDeleted extends WritePatientSuccess {
   PatientDeleted(super.item);
 }
 
-final class WritePatientError extends WritePatientState {
-  final String message;
-  WritePatientError(this.message);
+final class WritePatientError extends WritePatientState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WritePatientError(this.error);
 }

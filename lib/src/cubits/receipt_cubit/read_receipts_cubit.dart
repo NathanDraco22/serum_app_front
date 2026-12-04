@@ -28,7 +28,7 @@ class ReadReceiptCubit extends Cubit<ReadReceiptState> {
       emit(ReadReceiptSuccess(items));
     } catch (error) {
       if (isClosed) return;
-      emit(ReadReceiptError(error.toString()));
+      emit(ReadReceiptError(ApiError.fromException(error)));
     }
   }
 
@@ -38,13 +38,13 @@ class ReadReceiptCubit extends Cubit<ReadReceiptState> {
       final item = await receiptsRepository.getReceiptById(receiptId);
       if (isClosed) return;
       if (item == null) {
-        emit(ReadReceiptError("Receipt not found"));
+        emit(ReadReceiptError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       } else {
         emit(ReadReceiptSuccess([item]));
       }
     } catch (error) {
       if (isClosed) return;
-      emit(ReadReceiptError(error.toString()));
+      emit(ReadReceiptError(ApiError.fromException(error)));
     }
   }
 

@@ -6,6 +6,9 @@ import 'report_state.dart';
 class ReportCubit extends Cubit<ReportState> {
   final ReportsRepository reportsRepository;
 
+  /// El backend interpreta `limit <= 0` como "sin límite".
+  static const int _noLimit = 0;
+
   ReportCubit({
     required this.reportsRepository,
     String? initialBranchId,
@@ -39,6 +42,7 @@ class ReportCubit extends Cubit<ReportState> {
     emit(state.copyWith(
       startDate: normalizedStart,
       endDate: normalizedEnd,
+      clearReports: true,
     ));
     await loadActiveReport();
   }
@@ -47,6 +51,7 @@ class ReportCubit extends Cubit<ReportState> {
     emit(state.copyWith(
       branchId: branchId,
       clearBranchId: branchId == null,
+      clearReports: true,
     ));
     await loadActiveReport();
   }
@@ -78,6 +83,9 @@ class ReportCubit extends Cubit<ReportState> {
         break;
       case ReportTab.topDoctors:
         await _loadTopDoctors();
+        break;
+      case ReportTab.doctorsWithoutOrders:
+        await _loadDoctorsWithoutOrders();
         break;
       case ReportTab.labTestsVolume:
         await _loadLabTestsVolume();
@@ -118,7 +126,7 @@ class ReportCubit extends Cubit<ReportState> {
         startDate: _startMs,
         endDate: _endMs,
         branchId: state.branchId,
-        limit: 10,
+        limit: _noLimit,
       );
       emit(state.copyWith(
         status: ReportStatus.loaded,
@@ -128,6 +136,26 @@ class ReportCubit extends Cubit<ReportState> {
       emit(state.copyWith(
         status: ReportStatus.error,
         errorMessage: 'Error al cargar top médicos: $e',
+      ));
+    }
+  }
+
+  Future<void> _loadDoctorsWithoutOrders() async {
+    emit(state.copyWith(status: ReportStatus.loading, clearError: true));
+    try {
+      final res = await reportsRepository.getDoctorsWithoutOrdersReport(
+        startDate: _startMs,
+        endDate: _endMs,
+        branchId: state.branchId,
+      );
+      emit(state.copyWith(
+        status: ReportStatus.loaded,
+        doctorsWithoutOrdersReport: res,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        status: ReportStatus.error,
+        errorMessage: 'Error al cargar médicos sin órdenes: $e',
       ));
     }
   }

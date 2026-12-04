@@ -39,7 +39,7 @@ class ReadRoleCubit extends Cubit<ReadRoleState> {
       emit(ReadRoleSuccess(items));
     } catch (error) {
       if (isClosed) return;
-      emit(ReadRoleError(error.toString()));
+      emit(ReadRoleError(ApiError.fromException(error)));
     }
   }
 
@@ -49,13 +49,13 @@ class ReadRoleCubit extends Cubit<ReadRoleState> {
       final item = await rolesRepository.getRoleById(roleId);
       if (isClosed) return;
       if (item == null) {
-        emit(ReadRoleError("Rol no encontrado"));
+        emit(ReadRoleError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       } else {
         emit(ReadRoleSuccess([item]));
       }
     } catch (error) {
       if (isClosed) return;
-      emit(ReadRoleError(error.toString()));
+      emit(ReadRoleError(ApiError.fromException(error)));
     }
   }
 

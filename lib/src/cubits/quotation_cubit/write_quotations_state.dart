@@ -23,7 +23,9 @@ final class QuotationDeleted extends WriteQuotationSuccess {
   QuotationDeleted(super.item);
 }
 
-final class WriteQuotationError extends WriteQuotationState {
-  final String message;
-  WriteQuotationError(this.message);
+final class WriteQuotationError extends WriteQuotationState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteQuotationError(this.error);
 }

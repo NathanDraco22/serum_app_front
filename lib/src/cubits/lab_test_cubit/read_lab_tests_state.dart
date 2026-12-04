@@ -39,7 +39,8 @@ final class ReadLabTestRefreshing extends ReadLabTestSuccess {
       );
 }
 
-final class ReadLabTestError extends ReadLabTestState {
-  final String message;
-  ReadLabTestError(this.message);
+final class ReadLabTestError extends ReadLabTestState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadLabTestError(this.error);
 }

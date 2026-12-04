@@ -39,7 +39,8 @@ final class ReadPatientRefreshing extends ReadPatientSuccess {
       );
 }
 
-final class ReadPatientError extends ReadPatientState {
-  final String message;
-  ReadPatientError(this.message);
+final class ReadPatientError extends ReadPatientState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadPatientError(this.error);
 }

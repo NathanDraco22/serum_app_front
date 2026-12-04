@@ -20,9 +20,10 @@ class AppSettingsSaving extends AppSettingsState {
   const AppSettingsSaving(this.currentSettings);
 }
 
-class AppSettingsError extends AppSettingsState {
-  final String message;
+class AppSettingsError extends AppSettingsState with ErrorMessageMixin {
+  @override
+  final ApiError error;
   final AppSettingModel? lastSettings;
 
-  const AppSettingsError(this.message, {this.lastSettings});
+  const AppSettingsError(this.error, {this.lastSettings});
 }

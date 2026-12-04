@@ -26,8 +26,10 @@ class CashMovementDeleted extends WriteCashMovementState {
   const CashMovementDeleted(this.item);
 }
 
-class WriteCashMovementError extends WriteCashMovementState {
-  final String message;
+class WriteCashMovementError extends WriteCashMovementState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
 
-  const WriteCashMovementError(this.message);
+  const WriteCashMovementError(this.error);
 }

@@ -36,7 +36,7 @@ class ReadCashShiftCubit extends Cubit<ReadCashShiftState> {
       emit(ReadCashShiftSuccess(items));
     } catch (error) {
       if (isClosed) return;
-      emit(ReadCashShiftError(error.toString()));
+      emit(ReadCashShiftError(ApiError.fromException(error)));
     }
   }
 
@@ -46,13 +46,13 @@ class ReadCashShiftCubit extends Cubit<ReadCashShiftState> {
       final item = await _repository.getCashShiftById(shiftId);
       if (isClosed) return;
       if (item == null) {
-        emit(ReadCashShiftError("CashShift not found"));
+        emit(ReadCashShiftError(const ApiError(code: 'CASH_SHIFT_NOT_FOUND')));
       } else {
         emit(ReadCashShiftSuccess([item]));
       }
     } catch (error) {
       if (isClosed) return;
-      emit(ReadCashShiftError(error.toString()));
+      emit(ReadCashShiftError(ApiError.fromException(error)));
     }
   }
 

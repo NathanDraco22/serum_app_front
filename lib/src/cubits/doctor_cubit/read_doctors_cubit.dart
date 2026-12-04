@@ -41,7 +41,7 @@ class ReadDoctorCubit extends Cubit<ReadDoctorState> {
       emit(ReadDoctorSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadDoctorError(e.toString()));
+      emit(ReadDoctorError(ApiError.fromException(e)));
     }
   }
 
@@ -53,11 +53,11 @@ class ReadDoctorCubit extends Cubit<ReadDoctorState> {
       if (item != null) {
         emit(ReadDoctorSuccess([item]));
       } else {
-        emit(ReadDoctorError('Not found'));
+        emit(ReadDoctorError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadDoctorError(e.toString()));
+      emit(ReadDoctorError(ApiError.fromException(e)));
     }
   }
 

@@ -40,7 +40,7 @@ class ReadQuotationCubit extends Cubit<ReadQuotationState> {
       emit(ReadQuotationSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadQuotationError(e.toString()));
+      emit(ReadQuotationError(ApiError.fromException(e)));
     }
   }
 
@@ -52,11 +52,11 @@ class ReadQuotationCubit extends Cubit<ReadQuotationState> {
       if (item != null) {
         emit(ReadQuotationSuccess([item]));
       } else {
-        emit(ReadQuotationError('Not found'));
+        emit(ReadQuotationError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadQuotationError(e.toString()));
+      emit(ReadQuotationError(ApiError.fromException(e)));
     }
   }
 

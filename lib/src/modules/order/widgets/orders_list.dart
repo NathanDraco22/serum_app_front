@@ -80,8 +80,6 @@ class OrdersList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final session = context.read<AppSessionCubit?>();
-    final canManageClinical =
-        (session?.state.currentUser?.accessLevel ?? 0) >= 3;
 
     // Obtener pacientes para mapear los nombres si es posible
     final patientsState = context.watch<ReadPatientCubit>().state;
@@ -97,27 +95,24 @@ class OrdersList extends StatelessWidget {
       itemCount: orders.length,
       itemBuilder: (context, index) {
         final order = orders[index];
-        final isBlocked = order.isBlocked;
+        final policy = OrderPolicy(order);
+        final accessLevel = session?.state.currentUser?.accessLevel ?? 0;
+        final isBlocked = policy.isBlocked;
         final patientName = order.patientInfo?.name ?? patientNames[order.patientId] ?? 'Paciente';
         final totalPrice = order.totalPrice > 0 ? order.totalPrice : order.salePriceApplied;
-        final isFullyPaid = order.isFullyPaid;
-        final hasResults = order.hasAllResults;
-        final isInReview = order.isInReview;
+        final isFullyPaid = policy.isFullyPaid;
+        final hasResults = policy.hasAllResults;
+        final isInReview = policy.isInReview;
         final isCompleted = order.isCompleted;
-        final canReopen = isCompleted &&
-            order.results.isNotEmpty &&
-            !isBlocked &&
-            canManageClinical;
+        final canReopen = policy.canReopen(accessLevel: accessLevel);
+        final canFinalize = policy.canFinalize(accessLevel: accessLevel);
         final isPartiallyPaid = order.isPartiallyPaid;
         final showPayButton =
-            !isFullyPaid &&
-            order.status != 'cancelled';
-        final canDelete =
-            order.status != 'cancelled' && !order.isDeleted;
-        final canEditOrder = order.paidAmount == 0 &&
-            !isCompleted &&
-            !isInReview &&
-            order.status != 'cancelled';
+            !policy.isFullyPaid &&
+            !policy.isCancelled &&
+            !policy.isDeleted;
+        final canDelete = policy.canCancel;
+        final canEditOrder = policy.canEditFinancials && !isCompleted;
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
@@ -282,7 +277,7 @@ class OrdersList extends StatelessWidget {
                         context,
                         order,
                         theme,
-                        isEditable: !isCompleted && order.status != 'cancelled',
+                        isEditable: policy.canEditDoctor && !isCompleted,
                       ),
                       if (order.notes != null && order.notes!.trim().isNotEmpty) ...[
                         const SizedBox(height: 3),
@@ -486,7 +481,7 @@ class OrdersList extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (isInReview && !isBlocked && canManageClinical)
+                          if (canFinalize)
                             FilledButton.icon(
                               onPressed: () =>
                                   _handleFinalizeOrder(context, order, patientName),
@@ -757,11 +752,11 @@ class OrdersList extends StatelessWidget {
                   const SizedBox(width: 4),
                   IconButton(
                     icon: const Icon(Icons.payments_outlined),
-                    tooltip: isBlocked
+                    tooltip: !policy.canPay
                         ? 'Orden bloqueada: Requiere autorización para cobrar'
                         : 'Pagar',
-                    color: isBlocked ? theme.colorScheme.outline : Colors.green.shade700,
-                    onPressed: isBlocked
+                    color: !policy.canPay ? theme.colorScheme.outline : Colors.green.shade700,
+                    onPressed: !policy.canPay
                         ? () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(

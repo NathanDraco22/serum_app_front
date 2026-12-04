@@ -39,7 +39,8 @@ final class ReadOrderRefreshing extends ReadOrderSuccess {
       );
 }
 
-final class ReadOrderError extends ReadOrderState {
-  final String message;
-  ReadOrderError(this.message);
+final class ReadOrderError extends ReadOrderState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadOrderError(this.error);
 }

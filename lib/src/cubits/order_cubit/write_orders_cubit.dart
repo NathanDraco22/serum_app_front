@@ -8,44 +8,13 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
 
   WriteOrderCubit({required this.ordersRepository}) : super(WriteOrderInitial());
 
-  String _humanizeError(Object error) {
-    final message = error.toString();
-    if (message.contains('INVALID_PATIENT_DEMOGRAPHICS')) {
-      return 'El paciente no tiene fecha de nacimiento ni edad registrada. '
-          'Actualice sus datos antes de guardar la orden.';
-    }
-    if (message.contains('ORDER_HAS_CLINICAL_RESULTS')) {
-      return 'No se puede cambiar el paciente porque la orden ya tiene '
-          'resultados capturados.';
-    }
-    if (message.contains('ORDER_HAS_PAYMENTS')) {
-      return 'No se pudieron localizar los recibos activos para revertir los pagos de esta orden.';
-    }
-    if (message.contains('CASH_SHIFT_NOT_OPEN')) {
-      return 'No se puede anular la orden porque el turno de caja donde se registró el pago ya está cerrado.';
-    }
-    if (message.contains('INSUFFICIENT_METHOD_BALANCE')) {
-      return 'El turno de caja no tiene saldo suficiente en el método de pago original para revertir el cobro.';
-    }
-    if (message.contains('CASH_SHIFT_NOT_FOUND')) {
-      return 'No se encontró el turno de caja asociado al pago de esta orden.';
-    }
-    if (message.contains('CASH_REGISTER_NOT_OPEN')) {
-      return 'La caja asociada al pago ya se encuentra cerrada.';
-    }
-    if (message.contains('ORDER_CANNOT_BE_DELETED')) {
-      return 'Esta orden ya se encuentra cancelada o no puede eliminarse.';
-    }
-    return message;
-  }
-
   Future<void> create(CreateOrder createOrder) async {
     emit(WritingOrder());
     try {
       final item = await ordersRepository.createOrder(createOrder);
       emit(OrderCreated(item));
     } catch (e) {
-      emit(WriteOrderError(_humanizeError(e)));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -56,10 +25,10 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       if (item != null) {
         emit(OrderUpdated(item));
       } else {
-        emit(WriteOrderError('Not found'));
+        emit(WriteOrderError(const ApiError(code: 'ORDER_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteOrderError(_humanizeError(e)));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -73,10 +42,10 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       if (item != null) {
         emit(OrderDeleted(item));
       } else {
-        emit(WriteOrderError('Not found'));
+        emit(WriteOrderError(const ApiError(code: 'ORDER_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteOrderError(_humanizeError(e)));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -86,7 +55,7 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       final item = await ordersRepository.payOrder(orderId, request);
       emit(OrderPaid(item));
     } catch (e) {
-      emit(WriteOrderError(e.toString()));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -96,7 +65,7 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       final item = await ordersRepository.approveOrder(orderId, request);
       emit(OrderApproved(item));
     } catch (e) {
-      emit(WriteOrderError(e.toString()));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -106,7 +75,7 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       final item = await ordersRepository.finalizeOrder(orderId);
       emit(OrderFinalized(item));
     } catch (e) {
-      emit(WriteOrderError(e.toString()));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 
@@ -116,7 +85,7 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
       final item = await ordersRepository.reopenOrder(orderId, request);
       emit(OrderReopened(item));
     } catch (e) {
-      emit(WriteOrderError(e.toString()));
+      emit(WriteOrderError(ApiError.fromException(e)));
     }
   }
 }

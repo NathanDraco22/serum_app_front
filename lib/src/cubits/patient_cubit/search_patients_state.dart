@@ -12,7 +12,9 @@ class SearchPatientSuccess extends SearchPatientState {
   SearchPatientSuccess(this.items);
 }
 
-final class SearchPatientError extends SearchPatientState {
-  final String message;
-  SearchPatientError(this.message);
+final class SearchPatientError extends SearchPatientState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  SearchPatientError(this.error);
 }

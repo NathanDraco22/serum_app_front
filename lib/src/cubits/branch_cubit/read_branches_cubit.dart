@@ -39,7 +39,7 @@ class ReadBranchCubit extends Cubit<ReadBranchState> {
       emit(ReadBranchSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadBranchError(e.toString()));
+      emit(ReadBranchError(ApiError.fromException(e)));
     }
   }
 
@@ -51,11 +51,11 @@ class ReadBranchCubit extends Cubit<ReadBranchState> {
       if (item != null) {
         emit(ReadBranchSuccess([item]));
       } else {
-        emit(ReadBranchError('Not found'));
+        emit(ReadBranchError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
       if (isClosed) return;
-      emit(ReadBranchError(e.toString()));
+      emit(ReadBranchError(ApiError.fromException(e)));
     }
   }
 

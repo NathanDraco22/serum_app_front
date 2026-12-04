@@ -24,7 +24,7 @@ class ReadCashTransactionCubit extends Cubit<ReadCashTransactionState> {
       emit(ReadCashTransactionSuccess(items));
     } catch (e) {
       if (isClosed) return;
-      emit(ReadCashTransactionError(e.toString()));
+      emit(ReadCashTransactionError(ApiError.fromException(e)));
     }
   }
 }

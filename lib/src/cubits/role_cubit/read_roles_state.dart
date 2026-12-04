@@ -39,7 +39,8 @@ final class ReadRoleRefreshing extends ReadRoleSuccess {
       );
 }
 
-final class ReadRoleError extends ReadRoleState {
-  final String message;
-  ReadRoleError(this.message);
+final class ReadRoleError extends ReadRoleState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadRoleError(this.error);
 }

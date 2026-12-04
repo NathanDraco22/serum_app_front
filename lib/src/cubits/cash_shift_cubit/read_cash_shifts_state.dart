@@ -39,7 +39,9 @@ final class ReadCashShiftRefreshing extends ReadCashShiftSuccess {
       );
 }
 
-final class ReadCashShiftError extends ReadCashShiftState {
-  final String message;
-  ReadCashShiftError(this.message);
+final class ReadCashShiftError extends ReadCashShiftState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadCashShiftError(this.error);
 }

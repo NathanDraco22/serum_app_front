@@ -23,7 +23,8 @@ final class DoctorDeleted extends WriteDoctorSuccess {
   DoctorDeleted(super.item);
 }
 
-final class WriteDoctorError extends WriteDoctorState {
-  final String message;
-  WriteDoctorError(this.message);
+final class WriteDoctorError extends WriteDoctorState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteDoctorError(this.error);
 }

@@ -39,7 +39,9 @@ final class OrderReopened extends WriteOrderSuccess {
   OrderReopened(super.item);
 }
 
-final class WriteOrderError extends WriteOrderState {
-  final String message;
-  WriteOrderError(this.message);
+final class WriteOrderError extends WriteOrderState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+
+  WriteOrderError(this.error);
 }

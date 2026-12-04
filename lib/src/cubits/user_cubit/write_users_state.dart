@@ -23,7 +23,8 @@ final class UserDeleted extends WriteUserSuccess {
   UserDeleted(super.item);
 }
 
-final class WriteUserError extends WriteUserState {
-  final String message;
-  WriteUserError(this.message);
+final class WriteUserError extends WriteUserState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  WriteUserError(this.error);
 }

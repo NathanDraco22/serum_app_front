@@ -21,7 +21,9 @@ final class ReadCashTransactionRefreshing extends ReadCashTransactionSuccess {
       ReadCashTransactionRefreshing(success.items);
 }
 
-final class ReadCashTransactionError extends ReadCashTransactionState {
-  final String message;
-  ReadCashTransactionError(this.message);
+final class ReadCashTransactionError extends ReadCashTransactionState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadCashTransactionError(this.error);
 }

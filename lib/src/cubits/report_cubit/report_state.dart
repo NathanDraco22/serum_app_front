@@ -3,6 +3,7 @@ import 'package:serum_business/serum_business.dart';
 enum ReportTab {
   financial,
   topDoctors,
+  doctorsWithoutOrders,
   labTestsVolume,
   pendingBalances,
   shiftsAudit,
@@ -27,6 +28,7 @@ class ReportState {
 
   final FinancialReportResponse? financialReport;
   final TopDoctorsReportResponse? topDoctorsReport;
+  final DoctorsWithoutOrdersReportResponse? doctorsWithoutOrdersReport;
   final LabTestsVolumeReportResponse? labTestsVolumeReport;
   final PendingBalancesReportResponse? pendingBalancesReport;
   final ShiftsAuditReportResponse? shiftsAuditReport;
@@ -42,6 +44,7 @@ class ReportState {
     this.errorMessage,
     this.financialReport,
     this.topDoctorsReport,
+    this.doctorsWithoutOrdersReport,
     this.labTestsVolumeReport,
     this.pendingBalancesReport,
     this.shiftsAuditReport,
@@ -56,12 +59,14 @@ class ReportState {
     DateTime? endDate,
     String? branchId,
     bool clearBranchId = false,
+    bool clearReports = false,
     String? labTestsSource,
     bool? onlyDiscrepancies,
     String? errorMessage,
     bool clearError = false,
     FinancialReportResponse? financialReport,
     TopDoctorsReportResponse? topDoctorsReport,
+    DoctorsWithoutOrdersReportResponse? doctorsWithoutOrdersReport,
     LabTestsVolumeReportResponse? labTestsVolumeReport,
     PendingBalancesReportResponse? pendingBalancesReport,
     ShiftsAuditReportResponse? shiftsAuditReport,
@@ -75,12 +80,21 @@ class ReportState {
       labTestsSource: labTestsSource ?? this.labTestsSource,
       onlyDiscrepancies: onlyDiscrepancies ?? this.onlyDiscrepancies,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      financialReport: financialReport ?? this.financialReport,
-      topDoctorsReport: topDoctorsReport ?? this.topDoctorsReport,
-      labTestsVolumeReport: labTestsVolumeReport ?? this.labTestsVolumeReport,
-      pendingBalancesReport:
-          pendingBalancesReport ?? this.pendingBalancesReport,
-      shiftsAuditReport: shiftsAuditReport ?? this.shiftsAuditReport,
+      financialReport:
+          clearReports ? null : (financialReport ?? this.financialReport),
+      topDoctorsReport:
+          clearReports ? null : (topDoctorsReport ?? this.topDoctorsReport),
+      doctorsWithoutOrdersReport: clearReports
+          ? null
+          : (doctorsWithoutOrdersReport ?? this.doctorsWithoutOrdersReport),
+      labTestsVolumeReport: clearReports
+          ? null
+          : (labTestsVolumeReport ?? this.labTestsVolumeReport),
+      pendingBalancesReport: clearReports
+          ? null
+          : (pendingBalancesReport ?? this.pendingBalancesReport),
+      shiftsAuditReport:
+          clearReports ? null : (shiftsAuditReport ?? this.shiftsAuditReport),
     );
   }
 }

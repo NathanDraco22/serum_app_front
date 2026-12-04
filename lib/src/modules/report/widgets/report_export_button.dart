@@ -48,6 +48,9 @@ class _ReportExportButtonState extends State<ReportExportButton> {
           generatedBy: operatorName,
         );
 
+      case ReportTab.doctorsWithoutOrders:
+        return null;
+
       case ReportTab.labTestsVolume:
         final report = state.labTestsVolumeReport;
         if (report == null) return null;
@@ -91,6 +94,8 @@ class _ReportExportButtonState extends State<ReportExportButton> {
         return 'reporte_financiero_$dateStr.pdf';
       case ReportTab.topDoctors:
         return 'reporte_top_medicos_$dateStr.pdf';
+      case ReportTab.doctorsWithoutOrders:
+        return 'reporte_medicos_sin_ordenes_$dateStr.pdf';
       case ReportTab.labTestsVolume:
         return 'reporte_demanda_examenes_$dateStr.pdf';
       case ReportTab.pendingBalances:

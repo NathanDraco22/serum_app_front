@@ -15,7 +15,7 @@ class WriteUserCubit extends Cubit<WriteUserState> {
       final item = await usersRepository.createUser(createUser);
       emit(UserCreated(item));
     } catch (e) {
-      emit(WriteUserError(e.toString()));
+      emit(WriteUserError(ApiError.fromException(e)));
     }
   }
 
@@ -26,10 +26,10 @@ class WriteUserCubit extends Cubit<WriteUserState> {
       if (item != null) {
         emit(UserUpdated(item));
       } else {
-        emit(WriteUserError('Not found'));
+        emit(WriteUserError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteUserError(e.toString()));
+      emit(WriteUserError(ApiError.fromException(e)));
     }
   }
 
@@ -40,10 +40,10 @@ class WriteUserCubit extends Cubit<WriteUserState> {
       if (item != null) {
         emit(UserDeleted(item));
       } else {
-        emit(WriteUserError('Not found'));
+        emit(WriteUserError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteUserError(e.toString()));
+      emit(WriteUserError(ApiError.fromException(e)));
     }
   }
 }

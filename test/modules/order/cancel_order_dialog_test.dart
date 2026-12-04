@@ -108,20 +108,26 @@ void main() {
     expect(repo.capturedReason, equals('Cancelación solicitada'));
     expect(cubit.state, isA<OrderDeleted>());
 
-    repo.errorToThrow = Exception('CASH_SHIFT_NOT_OPEN');
+    repo.errorToThrow = BadRequestException({
+      'detail': 'CASH_SHIFT_NOT_OPEN',
+      'code': 'CASH_SHIFT_NOT_OPEN',
+    }, 400);
     await cubit.delete('ORD-1', reason: 'Motivo');
     expect(cubit.state, isA<WriteOrderError>());
     expect(
       (cubit.state as WriteOrderError).message,
-      contains('turno de caja donde se registró el pago ya está cerrado'),
+      equals(defaultErrorMessages['CASH_SHIFT_NOT_OPEN']),
     );
 
-    repo.errorToThrow = Exception('INSUFFICIENT_METHOD_BALANCE');
+    repo.errorToThrow = BadRequestException({
+      'detail': 'INSUFFICIENT_METHOD_BALANCE',
+      'code': 'INSUFFICIENT_METHOD_BALANCE',
+    }, 400);
     await cubit.delete('ORD-1', reason: 'Motivo');
     expect(cubit.state, isA<WriteOrderError>());
     expect(
       (cubit.state as WriteOrderError).message,
-      contains('no tiene saldo suficiente en el método de pago original'),
+      equals(defaultErrorMessages['INSUFFICIENT_METHOD_BALANCE']),
     );
 
     await cubit.close();

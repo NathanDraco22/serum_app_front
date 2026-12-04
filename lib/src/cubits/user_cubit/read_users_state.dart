@@ -39,7 +39,8 @@ final class ReadUserRefreshing extends ReadUserSuccess {
       );
 }
 
-final class ReadUserError extends ReadUserState {
-  final String message;
-  ReadUserError(this.message);
+final class ReadUserError extends ReadUserState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadUserError(this.error);
 }

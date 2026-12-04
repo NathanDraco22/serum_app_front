@@ -39,7 +39,8 @@ final class ReadReceiptRefreshing extends ReadReceiptSuccess {
       );
 }
 
-final class ReadReceiptError extends ReadReceiptState {
-  final String message;
-  ReadReceiptError(this.message);
+final class ReadReceiptError extends ReadReceiptState with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  ReadReceiptError(this.error);
 }

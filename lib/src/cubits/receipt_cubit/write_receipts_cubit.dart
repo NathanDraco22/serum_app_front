@@ -16,7 +16,7 @@ class WriteReceiptCubit extends Cubit<WriteReceiptState> {
       emit(ReceiptCreated(item));
       emit(WriteReceiptInitial());
     } catch (error) {
-      emit(WriteReceiptError(error.toString()));
+      emit(WriteReceiptError(ApiError.fromException(error)));
     }
   }
 
@@ -25,13 +25,20 @@ class WriteReceiptCubit extends Cubit<WriteReceiptState> {
     try {
       final item = await receiptsRepository.updateReceiptById(receiptId, receipt);
       if (item == null) {
-        emit(WriteReceiptError("Receipt not found"));
+        emit(
+          WriteReceiptError(
+            const ApiError(
+              code: 'RECEIPT_NOT_FOUND',
+              reason: 'No se encontró el recibo.',
+            ),
+          ),
+        );
       } else {
         emit(ReceiptUpdated(item));
         emit(WriteReceiptInitial());
       }
     } catch (error) {
-      emit(WriteReceiptError(error.toString()));
+      emit(WriteReceiptError(ApiError.fromException(error)));
     }
   }
 
@@ -40,13 +47,20 @@ class WriteReceiptCubit extends Cubit<WriteReceiptState> {
     try {
       final item = await receiptsRepository.deleteReceiptById(receiptId);
       if (item == null) {
-        emit(WriteReceiptError("Receipt not found"));
+        emit(
+          WriteReceiptError(
+            const ApiError(
+              code: 'RECEIPT_NOT_FOUND',
+              reason: 'No se encontró el recibo.',
+            ),
+          ),
+        );
       } else {
         emit(ReceiptDeleted(item));
         emit(WriteReceiptInitial());
       }
     } catch (error) {
-      emit(WriteReceiptError(error.toString()));
+      emit(WriteReceiptError(ApiError.fromException(error)));
     }
   }
 }

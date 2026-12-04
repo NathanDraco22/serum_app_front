@@ -15,7 +15,7 @@ class WriteBranchCubit extends Cubit<WriteBranchState> {
       final item = await branchesRepository.createBranch(createBranch);
       emit(BranchCreated(item));
     } catch (e) {
-      emit(WriteBranchError(e.toString()));
+      emit(WriteBranchError(ApiError.fromException(e)));
     }
   }
 
@@ -26,10 +26,10 @@ class WriteBranchCubit extends Cubit<WriteBranchState> {
       if (item != null) {
         emit(BranchUpdated(item));
       } else {
-        emit(WriteBranchError('Not found'));
+        emit(WriteBranchError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteBranchError(e.toString()));
+      emit(WriteBranchError(ApiError.fromException(e)));
     }
   }
 
@@ -40,10 +40,10 @@ class WriteBranchCubit extends Cubit<WriteBranchState> {
       if (item != null) {
         emit(BranchDeleted(item));
       } else {
-        emit(WriteBranchError('Not found'));
+        emit(WriteBranchError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       }
     } catch (e) {
-      emit(WriteBranchError(e.toString()));
+      emit(WriteBranchError(ApiError.fromException(e)));
     }
   }
 }

@@ -17,7 +17,7 @@ class WriteRoleCubit extends Cubit<WriteRoleState> {
       emit(RoleCreated(item));
       emit(WriteRoleInitial());
     } catch (error) {
-      emit(WriteRoleError(error.toString()));
+      emit(WriteRoleError(ApiError.fromException(error)));
     }
   }
 
@@ -26,13 +26,13 @@ class WriteRoleCubit extends Cubit<WriteRoleState> {
     try {
       final item = await _repository.updateRoleById(roleId, role);
       if (item == null) {
-        emit(WriteRoleError("Rol no encontrado"));
+        emit(WriteRoleError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       } else {
         emit(RoleUpdated(item));
         emit(WriteRoleInitial());
       }
     } catch (error) {
-      emit(WriteRoleError(error.toString()));
+      emit(WriteRoleError(ApiError.fromException(error)));
     }
   }
 
@@ -41,13 +41,13 @@ class WriteRoleCubit extends Cubit<WriteRoleState> {
     try {
       final item = await _repository.deleteRoleById(roleId);
       if (item == null) {
-        emit(WriteRoleError("Rol no encontrado"));
+        emit(WriteRoleError(const ApiError(code: 'ENTITY_NOT_FOUND')));
       } else {
         emit(RoleDeleted(item));
         emit(WriteRoleInitial());
       }
     } catch (error) {
-      emit(WriteRoleError(error.toString()));
+      emit(WriteRoleError(ApiError.fromException(error)));
     }
   }
 }

@@ -20,10 +20,13 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     return appSettingsRepository.currentAppSettings;
   }
 
-  bool get useCost => currentSettings?.useCost ?? false;
-  bool get usePrice2 => currentSettings?.usePrice2 ?? false;
-  bool get allowEditPrice => currentSettings?.allowEditPrice ?? false;
-  AppCurrency get currency => currentSettings?.currency ?? AppCurrency.nio;
+  AppSettingsPolicy get policy =>
+      AppSettingsPolicy(currentSettings ?? AppSettingModel.defaults);
+
+  bool get useCost => policy.useCost;
+  bool get usePrice2 => policy.usePrice2;
+  bool get allowEditPrice => policy.allowEditPrice;
+  AppCurrency get currency => policy.currency;
 
   Future<void> loadSettings() async {
     emit(AppSettingsLoading());
@@ -31,7 +34,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
       final settings = await appSettingsRepository.getCurrentAppSettings();
       emit(AppSettingsLoaded(settings));
     } catch (e) {
-      emit(AppSettingsError(e.toString()));
+      emit(AppSettingsError(ApiError.fromException(e)));
     }
   }
 
@@ -45,7 +48,14 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     }
 
     if (current == null) {
-      emit(const AppSettingsError("No hay configuración activa cargada"));
+      emit(
+        const AppSettingsError(
+          ApiError(
+            code: 'APP_SETTINGS_NOT_LOADED',
+            reason: 'No hay configuración activa cargada',
+          ),
+        ),
+      );
       return false;
     }
 
@@ -58,7 +68,9 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
       emit(AppSettingsLoaded(updated));
       return true;
     } catch (e) {
-      emit(AppSettingsError(e.toString(), lastSettings: current));
+      emit(
+        AppSettingsError(ApiError.fromException(e), lastSettings: current),
+      );
       return false;
     }
   }

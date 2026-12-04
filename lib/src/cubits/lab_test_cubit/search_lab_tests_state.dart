@@ -12,7 +12,9 @@ class SearchLabTestSuccess extends SearchLabTestState {
   SearchLabTestSuccess(this.items);
 }
 
-final class SearchLabTestError extends SearchLabTestState {
-  final String message;
-  SearchLabTestError(this.message);
+final class SearchLabTestError extends SearchLabTestState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
+  SearchLabTestError(this.error);
 }

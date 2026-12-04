@@ -36,8 +36,10 @@ class ReadCashMovementRefreshing extends ReadCashMovementSuccess {
       );
 }
 
-class ReadCashMovementError extends ReadCashMovementState {
-  final String message;
+class ReadCashMovementError extends ReadCashMovementState
+    with ErrorMessageMixin {
+  @override
+  final ApiError error;
 
-  const ReadCashMovementError(this.message);
+  const ReadCashMovementError(this.error);
 }
