@@ -13,6 +13,7 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
   final PatientInfo? patientInfo;
   final DoctorInfo? doctorInfo;
   final BioanalystInfo? signer;
+  final BioanalystInfo? secondarySigner;
 
   SingleClinicalOrderTemplate({
     required this.order,
@@ -20,6 +21,7 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
     PatientInfo? patientInfo,
     DoctorInfo? doctorInfo,
     BioanalystInfo? signer,
+    this.secondarySigner,
   }) : patientInfo = patientInfo ?? order.patientInfo,
        doctorInfo = doctorInfo ?? order.doctorInfo,
        signer = signer ?? branch.bioanalyst;
@@ -29,17 +31,6 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
     if (g == 'm' || g == 'male' || g == 'masculino') return 'Masculino';
     if (g == 'f' || g == 'female' || g == 'femenino') return 'Femenino';
     return gender;
-  }
-
-  String _finalizationLabel() {
-    final name = order.finalizedBy?.name.trim();
-    if (order.finalizedAt == null) return 'Estado: Finalizada';
-    final date = DateTime.fromMillisecondsSinceEpoch(order.finalizedAt!);
-    final formatted = '${DateTimeTool.formatddMMyy(date)} ${DateTimeTool.formatHHmm(date)}';
-    if (name != null && name.isNotEmpty) {
-      return 'Finalizado por: $name — $formatted';
-    }
-    return 'Finalizada — $formatted';
   }
 
   int? get _patientAgeInDays {
@@ -227,12 +218,14 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
     pw.MemoryImage? headerImage;
     pw.MemoryImage? watermarkImage;
     pw.MemoryImage? sealImage;
+    pw.MemoryImage? secondarySealImage;
 
     final isIsoLogo = branch.isoLogoUrl != null && branch.isoLogoUrl!.isNotEmpty;
     final headerImageUrl = branch.effectiveIsoLogo;
     final watermarkImageUrl = branch.effectiveLogo ?? branch.effectiveIsoLogo;
     final effectiveSigner = signer ?? branch.bioanalyst;
     final sealImageUrl = effectiveSigner?.sealUrl;
+    final secondarySealImageUrl = secondarySigner?.sealUrl;
 
     if (headerImageUrl != null && headerImageUrl.isNotEmpty) {
       final bytes = await AppImageCache.getImageBytes(headerImageUrl);
@@ -256,6 +249,17 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
       final bytes = await AppImageCache.getImageBytes(sealImageUrl);
       if (bytes != null) {
         sealImage = pw.MemoryImage(bytes);
+      }
+    }
+
+    if (secondarySealImageUrl != null && secondarySealImageUrl.isNotEmpty) {
+      if (secondarySealImageUrl == sealImageUrl && sealImage != null) {
+        secondarySealImage = sealImage;
+      } else {
+        final bytes = await AppImageCache.getImageBytes(secondarySealImageUrl);
+        if (bytes != null) {
+          secondarySealImage = pw.MemoryImage(bytes);
+        }
       }
     }
 
@@ -308,7 +312,7 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
             pw.SizedBox(height: 14),
             _buildClinicalResultsSection(),
             pw.SizedBox(height: 20),
-            _buildSignatureAndNotes(sealImage),
+            _buildSignatureAndNotes(sealImage, secondarySealImage),
           ];
         },
       ),
@@ -431,16 +435,6 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
                 'Fecha: $formattedDate',
                 style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
               ),
-              if (order.isInReview || order.status == 'completed') ...[
-                pw.SizedBox(height: 2),
-                pw.Text(
-                  order.isInReview ? 'Estado: En revisión' : _finalizationLabel(),
-                  style: const pw.TextStyle(
-                    fontSize: 8.5,
-                    color: PdfColors.grey700,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -910,8 +904,12 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
     );
   }
 
-  pw.Widget _buildSignatureAndNotes(pw.MemoryImage? sealImage) {
+  pw.Widget _buildSignatureAndNotes(
+    pw.MemoryImage? sealImage,
+    pw.MemoryImage? secondarySealImage,
+  ) {
     final effectiveSigner = signer ?? branch.bioanalyst;
+    final second = secondarySigner;
     final hasClinicalNotes = order.notes != null && order.notes!.trim().isNotEmpty;
 
     return pw.Column(
@@ -947,67 +945,89 @@ class SingleClinicalOrderTemplate implements PdfTemplate {
           ),
         ],
         pw.SizedBox(height: 10),
-        pw.Center(
-          child: pw.Column(
+        if (second == null)
+          pw.Center(child: _buildPdfSignerBlock(effectiveSigner, sealImage))
+        else
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
-              if (sealImage != null) ...[
-                pw.Transform.rotateBox(
-                  angle: -0.087, // ~ -5 grados de inclinación de tinta
-                  child: pw.Image(
-                    sealImage,
-                    width: 100,
-                    height: 75,
-                    fit: pw.BoxFit.contain,
-                  ),
-                ),
-                pw.SizedBox(height: 4),
-              ] else ...[
-                pw.SizedBox(height: 38), // Espacio para firma manuscrita y sello manual
-              ],
-              pw.Container(
-                width: 190,
-                height: 0.5,
-                color: PdfColors.black,
-              ),
-              pw.SizedBox(height: 4),
-              if (effectiveSigner != null && effectiveSigner.name.trim().isNotEmpty) ...[
-                pw.Text(
-                  effectiveSigner.name.trim(),
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                if (effectiveSigner.title.trim().isNotEmpty)
-                  pw.Text(
-                    effectiveSigner.title.trim(),
-                    style: pw.TextStyle(
-                      fontSize: 8,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.blueGrey800,
-                    ),
-                  ),
-                if (effectiveSigner.code.trim().isNotEmpty)
-                  pw.Text(
-                    effectiveSigner.code.trim(),
-                    style: const pw.TextStyle(
-                      fontSize: 7.5,
-                      color: PdfColors.grey700,
-                    ),
-                  ),
-              ] else ...[
-                pw.Text(
-                  'Responsable de Laboratorio',
-                  style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                ),
-                pw.Text(
-                  'Firma y Sello de Validación',
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
-                ),
-              ],
+              pw.Expanded(child: _buildPdfSignerBlock(effectiveSigner, sealImage)),
+              pw.SizedBox(width: 24),
+              pw.Expanded(child: _buildPdfSignerBlock(second, secondarySealImage)),
             ],
           ),
+      ],
+    );
+  }
+
+  pw.Widget _buildPdfSignerBlock(
+    BioanalystInfo? effectiveSigner,
+    pw.MemoryImage? sealImage,
+  ) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        if (sealImage != null) ...[
+          pw.Transform.rotateBox(
+            angle: -0.087, // ~ -5 grados de inclinación de tinta
+            child: pw.Image(
+              sealImage,
+              width: 100,
+              height: 75,
+              fit: pw.BoxFit.contain,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+        ] else ...[
+          pw.SizedBox(height: 38), // Espacio para firma manuscrita y sello manual
+        ],
+        pw.Container(
+          width: 190,
+          height: 0.5,
+          color: PdfColors.black,
         ),
+        pw.SizedBox(height: 4),
+        if (effectiveSigner != null && effectiveSigner.name.trim().isNotEmpty) ...[
+          pw.Text(
+            effectiveSigner.name.trim(),
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          if (effectiveSigner.title.trim().isNotEmpty)
+            pw.Text(
+              effectiveSigner.title.trim(),
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blueGrey800,
+              ),
+            ),
+          if (effectiveSigner.code.trim().isNotEmpty)
+            pw.Text(
+              effectiveSigner.code.trim(),
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey700,
+              ),
+            ),
+        ] else ...[
+          pw.Text(
+            'Responsable de Laboratorio',
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(
+            'Firma y Sello de Validación',
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+          ),
+        ],
       ],
     );
   }

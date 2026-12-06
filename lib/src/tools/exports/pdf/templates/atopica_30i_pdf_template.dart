@@ -14,6 +14,7 @@ class Atopica30iPdfTemplate implements PdfTemplate {
   final PatientInfo? patientInfo;
   final DoctorInfo? doctorInfo;
   final BioanalystInfo? signer;
+  final BioanalystInfo? secondarySigner;
 
   Atopica30iPdfTemplate({
     required this.order,
@@ -21,6 +22,7 @@ class Atopica30iPdfTemplate implements PdfTemplate {
     PatientInfo? patientInfo,
     DoctorInfo? doctorInfo,
     BioanalystInfo? signer,
+    this.secondarySigner,
   }) : patientInfo = patientInfo ?? order.patientInfo,
        doctorInfo = doctorInfo ?? order.doctorInfo,
        signer = signer ?? branch.bioanalyst;
@@ -43,10 +45,12 @@ class Atopica30iPdfTemplate implements PdfTemplate {
 
     pw.MemoryImage? headerImage;
     pw.MemoryImage? sealImage;
+    pw.MemoryImage? secondarySealImage;
 
     final headerImageUrl = branch.effectiveIsoLogo;
     final effectiveSigner = signer ?? branch.bioanalyst;
     final sealImageUrl = effectiveSigner?.sealUrl;
+    final secondarySealImageUrl = secondarySigner?.sealUrl;
 
     if (headerImageUrl != null && headerImageUrl.isNotEmpty) {
       final bytes = await AppImageCache.getImageBytes(headerImageUrl);
@@ -59,6 +63,17 @@ class Atopica30iPdfTemplate implements PdfTemplate {
       final bytes = await AppImageCache.getImageBytes(sealImageUrl);
       if (bytes != null) {
         sealImage = pw.MemoryImage(bytes);
+      }
+    }
+
+    if (secondarySealImageUrl != null && secondarySealImageUrl.isNotEmpty) {
+      if (secondarySealImageUrl == sealImageUrl && sealImage != null) {
+        secondarySealImage = sealImage;
+      } else {
+        final bytes = await AppImageCache.getImageBytes(secondarySealImageUrl);
+        if (bytes != null) {
+          secondarySealImage = pw.MemoryImage(bytes);
+        }
       }
     }
 
@@ -107,7 +122,12 @@ class Atopica30iPdfTemplate implements PdfTemplate {
               pw.SizedBox(height: 6),
               _buildClassScaleTable(),
               pw.Spacer(),
-              _buildCompactSignatureAndFooter(effectiveSigner, sealImage),
+              _buildCompactSignatureAndFooter(
+                effectiveSigner,
+                sealImage,
+                secondarySigner,
+                secondarySealImage,
+              ),
             ],
           );
         },
@@ -122,6 +142,7 @@ class Atopica30iPdfTemplate implements PdfTemplate {
         patientInfo: patientInfo,
         doctorInfo: doctorInfo,
         signer: signer,
+        secondarySigner: secondarySigner,
       );
       final remainingDoc = await remainingTemplate.buildDocument();
       assert(remainingDoc.document.pdfPageList.pages.isNotEmpty);
@@ -500,6 +521,8 @@ class Atopica30iPdfTemplate implements PdfTemplate {
   pw.Widget _buildCompactSignatureAndFooter(
     BioanalystInfo? effectiveSigner,
     pw.MemoryImage? sealImage,
+    BioanalystInfo? secondSigner,
+    pw.MemoryImage? secondarySealImage,
   ) {
     return pw.Column(
       children: [
@@ -507,36 +530,60 @@ class Atopica30iPdfTemplate implements PdfTemplate {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           crossAxisAlignment: pw.CrossAxisAlignment.end,
           children: [
-            pw.Text(
-              branch.phone.trim().isNotEmpty
-                  ? 'Tel: ${branch.phone.trim()}${branch.email?.trim().isNotEmpty == true ? ' | ${branch.email!.trim()}' : ''}'
-                  : (branch.email?.trim() ?? ''),
-              style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+            pw.Expanded(
+              child: pw.Text(
+                branch.phone.trim().isNotEmpty
+                    ? 'Tel: ${branch.phone.trim()}${branch.email?.trim().isNotEmpty == true ? ' | ${branch.email!.trim()}' : ''}'
+                    : (branch.email?.trim() ?? ''),
+                style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+              ),
             ),
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                if (sealImage != null)
-                  pw.Image(sealImage, height: 32, fit: pw.BoxFit.contain)
-                else
-                  pw.SizedBox(height: 24),
-                pw.Container(width: 150, height: 0.7, color: PdfColors.black),
-                pw.SizedBox(height: 2),
-                pw.Text(
-                  effectiveSigner?.name.trim().isNotEmpty == true
-                      ? effectiveSigner!.name.trim()
-                      : 'Responsable de Laboratorio',
-                  style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold),
-                ),
-                if (effectiveSigner?.title.trim().isNotEmpty == true)
-                  pw.Text(
-                    effectiveSigner!.title.trim(),
-                    style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700),
-                  ),
-              ],
-            ),
+            pw.SizedBox(width: 12),
+            if (secondSigner == null)
+              _buildCompactPdfSignerBlock(effectiveSigner, sealImage, lineWidth: 150)
+            else
+              pw.Row(
+                mainAxisSize: pw.MainAxisSize.min,
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  _buildCompactPdfSignerBlock(effectiveSigner, sealImage, lineWidth: 125),
+                  pw.SizedBox(width: 14),
+                  _buildCompactPdfSignerBlock(secondSigner, secondarySealImage, lineWidth: 125),
+                ],
+              ),
           ],
         ),
+      ],
+    );
+  }
+
+  pw.Widget _buildCompactPdfSignerBlock(
+    BioanalystInfo? effectiveSigner,
+    pw.MemoryImage? sealImage, {
+    double lineWidth = 150,
+  }) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        if (sealImage != null)
+          pw.Image(sealImage, height: 32, fit: pw.BoxFit.contain)
+        else
+          pw.SizedBox(height: 24),
+        pw.Container(width: lineWidth, height: 0.7, color: PdfColors.black),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          effectiveSigner?.name.trim().isNotEmpty == true
+              ? effectiveSigner!.name.trim()
+              : 'Responsable de Laboratorio',
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold),
+        ),
+        if (effectiveSigner?.title.trim().isNotEmpty == true)
+          pw.Text(
+            effectiveSigner!.title.trim(),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700),
+          ),
       ],
     );
   }

@@ -103,16 +103,31 @@ class ClinicalOrderViewer extends StatefulWidget {
 class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
   late PatientInfo? _patientInfo;
   late DoctorInfo? _doctorInfo;
-  late BioanalystInfo? _selectedSigner;
+  late List<BioanalystInfo> _selectedSigners;
   late List<SpecialReportFormat> _availableFormats;
   late SpecialReportFormat _selectedFormat;
+
+  BioanalystInfo? get _primarySigner =>
+      _selectedSigners.isNotEmpty ? _selectedSigners.first : widget.branch.bioanalyst;
+
+  BioanalystInfo? get _secondarySigner =>
+      _selectedSigners.length > 1 ? _selectedSigners[1] : null;
+
+  static bool _isSameBioanalyst(BioanalystInfo a, BioanalystInfo b) {
+    return identical(a, b) ||
+        (a.name.trim() == b.name.trim() &&
+            a.code.trim() == b.code.trim() &&
+            a.title.trim() == b.title.trim());
+  }
 
   @override
   void initState() {
     super.initState();
     _patientInfo = widget.patientInfo ?? widget.order.patientInfo;
     _doctorInfo = widget.doctorInfo ?? widget.order.doctorInfo;
-    _selectedSigner = widget.branch.bioanalyst;
+    _selectedSigners = [
+      if (widget.branch.bioanalyst != null) widget.branch.bioanalyst!,
+    ];
     _availableFormats = SpecialReportRegistry.resolveAvailableFormats(widget.order);
     _selectedFormat = _availableFormats.first;
 
@@ -170,13 +185,16 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
   }
 
   PdfTemplate _buildActiveTemplate() {
+    final primary = _primarySigner;
+    final secondary = _secondarySigner;
     if (_selectedFormat.id == SpecialReportFormat.atopica30i.id) {
       return Atopica30iPdfTemplate(
         order: widget.order,
         branch: widget.branch,
         patientInfo: _patientInfo,
         doctorInfo: _doctorInfo,
-        signer: _selectedSigner,
+        signer: primary,
+        secondarySigner: secondary,
       );
     }
     if (_selectedFormat.id == SpecialReportFormat.curvaGlucosa2h3pts.id) {
@@ -185,7 +203,8 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
         branch: widget.branch,
         patientInfo: _patientInfo,
         doctorInfo: _doctorInfo,
-        signer: _selectedSigner,
+        signer: primary,
+        secondarySigner: secondary,
       );
     }
     if (_selectedFormat.id == SpecialReportFormat.glucosuria2h3pts.id) {
@@ -194,7 +213,8 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
         branch: widget.branch,
         patientInfo: _patientInfo,
         doctorInfo: _doctorInfo,
-        signer: _selectedSigner,
+        signer: primary,
+        secondarySigner: secondary,
       );
     }
     return SingleClinicalOrderTemplate(
@@ -202,7 +222,8 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
       branch: widget.branch,
       patientInfo: _patientInfo,
       doctorInfo: _doctorInfo,
-      signer: _selectedSigner,
+      signer: primary,
+      secondarySigner: secondary,
     );
   }
 
@@ -309,70 +330,158 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
             const SizedBox(width: 4),
           ],
           if (hasAuxBio) ...[
-            PopupMenuButton<BioanalystInfo>(
-              tooltip: 'Seleccionar Bioanalista Firmante',
-              initialValue: _selectedSigner,
-              onSelected: (signer) {
-                setState(() {
-                  _selectedSigner = signer;
-                });
-              },
-              itemBuilder: (context) => [
-                if (widget.branch.bioanalyst != null)
-                  PopupMenuItem(
-                    value: widget.branch.bioanalyst,
-                    child: Row(
-                      children: [
-                        Icon(Icons.verified_user_outlined, size: 18, color: Colors.teal.shade700),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${widget.branch.bioanalyst!.name} (Titular)',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
+            PopupMenuButton<void>(
+              tooltip: 'Seleccionar Bioanalista Firmante (hasta 2)',
+              itemBuilder: (context) {
+                final candidates = <({BioanalystInfo info, String label, bool isTitular})>[
+                  if (widget.branch.bioanalyst != null)
+                    (
+                      info: widget.branch.bioanalyst!,
+                      label: '${widget.branch.bioanalyst!.name} (Titular)',
+                      isTitular: true,
+                    ),
+                  ...auxBioList.map(
+                    (aux) => (
+                      info: aux.bioanalyst,
+                      label:
+                          '${aux.bioanalyst.name.isNotEmpty ? aux.bioanalyst.name : aux.user.name} (Auxiliar)',
+                      isTitular: false,
                     ),
                   ),
-                ...auxBioList.map((aux) {
-                  return PopupMenuItem(
-                    value: aux.bioanalyst,
-                    child: Row(
-                      children: [
-                        Icon(Icons.badge_outlined, size: 18, color: Colors.blue.shade700),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${aux.bioanalyst.name.isNotEmpty ? aux.bioanalyst.name : aux.user.name} (Auxiliar)',
-                            style: const TextStyle(fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
+                ];
+
+                return [
+                  PopupMenuItem<void>(
+                    enabled: false,
+                    padding: EdgeInsets.zero,
+                    child: StatefulBuilder(
+                      builder: (context, setMenuState) {
+                        return ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 250, maxWidth: 320),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                                child: Text(
+                                  'Firmantes (${_selectedSigners.length}/2)',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ),
+                              const Divider(height: 1),
+                              ...candidates.map((candidate) {
+                                final selectedIndex = _selectedSigners.indexWhere(
+                                  (s) => _isSameBioanalyst(s, candidate.info),
+                                );
+                                final isSelected = selectedIndex != -1;
+                                final canAddMore = _selectedSigners.length < 2;
+                                final isEnabled = isSelected || canAddMore;
+
+                                void toggleCandidate() {
+                                  if (!isEnabled) return;
+                                  setMenuState(() {
+                                    setState(() {
+                                      if (isSelected) {
+                                        if (_selectedSigners.length > 1) {
+                                          _selectedSigners.removeAt(selectedIndex);
+                                        }
+                                      } else if (_selectedSigners.length < 2) {
+                                        _selectedSigners.add(candidate.info);
+                                      }
+                                    });
+                                  });
+                                }
+
+                                return InkWell(
+                                  onTap: isEnabled ? toggleCandidate : null,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: isSelected,
+                                          onChanged: isEnabled ? (_) => toggleCandidate() : null,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        Icon(
+                                          candidate.isTitular
+                                              ? Icons.verified_user_outlined
+                                              : Icons.badge_outlined,
+                                          size: 18,
+                                          color: isEnabled
+                                              ? (candidate.isTitular
+                                                    ? Colors.teal.shade700
+                                                    : Colors.blue.shade700)
+                                              : Colors.grey.shade400,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            candidate.label,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: candidate.isTitular
+                                                  ? FontWeight.bold
+                                                  : FontWeight.normal,
+                                              color: isEnabled
+                                                  ? Colors.black87
+                                                  : Colors.grey.shade500,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  );
-                }),
-              ],
+                  ),
+                ];
+              },
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.draw_outlined, size: 16, color: theme.colorScheme.primary),
+                    Icon(
+                      _selectedSigners.length > 1
+                          ? Icons.group_outlined
+                          : Icons.draw_outlined,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(width: 6),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 160),
+                      constraints: const BoxConstraints(maxWidth: 190),
                       child: Text(
-                        _selectedSigner?.name.isNotEmpty == true
-                            ? _selectedSigner!.name
-                            : 'Seleccionar Firmante',
+                        _selectedSigners.length > 1
+                            ? '${_selectedSigners[0].name} + ${_selectedSigners[1].name}'
+                            : (_primarySigner?.name.isNotEmpty == true
+                                  ? _primarySigner!.name
+                                  : 'Seleccionar Firmante'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -464,7 +573,8 @@ class _ClinicalOrderViewerState extends State<ClinicalOrderViewer> {
                         branch: widget.branch,
                         patientInfo: resolvedPatient,
                         doctorInfo: _doctorInfo,
-                        signer: _selectedSigner,
+                        signer: _primarySigner,
+                        secondarySigner: _secondarySigner,
                         selectedFormat: _selectedFormat,
                       ),
                     ),
@@ -487,6 +597,7 @@ class ClinicalOrderViewerContent extends StatelessWidget {
     required this.patientInfo,
     this.doctorInfo,
     this.signer,
+    this.secondarySigner,
     this.selectedFormat = SpecialReportFormat.standard,
   });
 
@@ -495,6 +606,7 @@ class ClinicalOrderViewerContent extends StatelessWidget {
   final PatientInfo patientInfo;
   final DoctorInfo? doctorInfo;
   final BioanalystInfo? signer;
+  final BioanalystInfo? secondarySigner;
   final SpecialReportFormat selectedFormat;
 
   String _formatGender(String gender) {
@@ -517,19 +629,6 @@ class ClinicalOrderViewerContent extends StatelessWidget {
         referenceValues: r.referenceValues,
       ),
     );
-  }
-
-  String _finalizationLabel(OrderInDb order) {
-    final name = order.finalizedBy?.name.trim();
-    if (order.finalizedAt == null) {
-      return 'Estado: Finalizada';
-    }
-    final date = DateTime.fromMillisecondsSinceEpoch(order.finalizedAt!);
-    final formatted = '${DateTimeTool.formatddMMyy(date)} ${DateTimeTool.formatHHmm(date)}';
-    if (name != null && name.isNotEmpty) {
-      return 'Finalizado por: $name — $formatted';
-    }
-    return 'Finalizada — $formatted';
   }
 
   /// Construye el indicador de alerta con la letra y un triángulo direccional.
@@ -779,13 +878,54 @@ class ClinicalOrderViewerContent extends StatelessWidget {
                   ),
                   if (order.isInReview || order.status == 'completed') ...[
                     const SizedBox(height: 4),
-                    Text(
-                      order.isInReview ? 'Estado: En revisión' : _finalizationLabel(order),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey.shade700,
-                        fontStyle: FontStyle.italic,
-                      ),
+                    Builder(
+                      builder: (context) {
+                        if (order.isInReview) {
+                          return Text(
+                            'Estado: En revisión',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade700,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          );
+                        }
+                        final name = order.finalizedBy?.name.trim();
+                        final hasName = name != null && name.isNotEmpty;
+                        final formatted = order.finalizedAt != null
+                            ? () {
+                                final date = DateTime.fromMillisecondsSinceEpoch(
+                                  order.finalizedAt!,
+                                );
+                                return '${DateTimeTool.formatddMMyy(date)} ${DateTimeTool.formatHHmm(date)}';
+                              }()
+                            : null;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              hasName ? 'Finalizado por: $name' : 'Estado: Finalizada',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade700,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            if (formatted != null)
+                              Text(
+                                formatted,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Colors.grey.shade600,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ],
@@ -1392,75 +1532,20 @@ class ClinicalOrderViewerContent extends StatelessWidget {
         Builder(
           builder: (context) {
             final effectiveSigner = signer ?? branch.bioanalyst;
+            final second = secondarySigner;
 
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (effectiveSigner?.sealUrl != null &&
-                      effectiveSigner!.sealUrl!.trim().isNotEmpty) ...[
-                    Transform.rotate(
-                      angle: -0.087, // ~ -5 grados de inclinación realista
-                      child: AppCachedImage(
-                        imageUrl: effectiveSigner.sealUrl!,
-                        width: 125,
-                        height: 95,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ] else ...[
-                    const SizedBox(height: 48), // Espacio para firma manuscrita y sello manual
-                  ],
-                  Container(
-                    width: 220,
-                    height: 1,
-                    color: Colors.black87,
-                  ),
-                  const SizedBox(height: 6),
-                  if (effectiveSigner != null && effectiveSigner.name.trim().isNotEmpty) ...[
-                    Text(
-                      effectiveSigner.name.trim(),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (effectiveSigner.title.trim().isNotEmpty)
-                      Text(
-                        effectiveSigner.title.trim(),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.blueGrey.shade800,
-                        ),
-                      ),
-                    if (effectiveSigner.code.trim().isNotEmpty)
-                      Text(
-                        effectiveSigner.code.trim(),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                  ] else ...[
-                    const Text(
-                      'Responsable de Laboratorio',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Firma y Sello de Validación Clínica',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            if (second == null) {
+              return Center(child: _buildSignerBlock(effectiveSigner));
+            }
+
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: _buildSignerBlock(effectiveSigner)),
+                const SizedBox(width: 24),
+                Expanded(child: _buildSignerBlock(second)),
+              ],
             );
           },
         ),
@@ -1469,6 +1554,81 @@ class ClinicalOrderViewerContent extends StatelessWidget {
 
         // 7. Pie de Página Institucional (Dirección y Contactos)
         _buildViewerFooter(branch),
+      ],
+    );
+  }
+
+  Widget _buildSignerBlock(BioanalystInfo? effectiveSigner) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (effectiveSigner?.sealUrl != null &&
+            effectiveSigner!.sealUrl!.trim().isNotEmpty) ...[
+          Transform.rotate(
+            angle: -0.087, // ~ -5 grados de inclinación realista
+            child: AppCachedImage(
+              imageUrl: effectiveSigner.sealUrl!,
+              width: 125,
+              height: 95,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(height: 6),
+        ] else ...[
+          const SizedBox(height: 48), // Espacio para firma manuscrita y sello manual
+        ],
+        Container(
+          width: 220,
+          height: 1,
+          color: Colors.black87,
+        ),
+        const SizedBox(height: 6),
+        if (effectiveSigner != null && effectiveSigner.name.trim().isNotEmpty) ...[
+          Text(
+            effectiveSigner.name.trim(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (effectiveSigner.title.trim().isNotEmpty)
+            Text(
+              effectiveSigner.title.trim(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Colors.blueGrey.shade800,
+              ),
+            ),
+          if (effectiveSigner.code.trim().isNotEmpty)
+            Text(
+              effectiveSigner.code.trim(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: Colors.grey.shade700,
+              ),
+            ),
+        ] else ...[
+          const Text(
+            'Responsable de Laboratorio',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            'Firma y Sello de Validación Clínica',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey.shade600,
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -772,5 +772,39 @@ void main() {
       expect(doc.document.pdfPageList.pages.isNotEmpty, isTrue);
       expect(bytes.isNotEmpty, isTrue);
     });
+
+    test('Construye PDF con doble sello (signer + secondarySigner)', () async {
+      final titular = BioanalystInfo(
+        name: 'Lic. Titular Central',
+        title: 'DIRECTOR TECNICO',
+        code: 'MINSA 11223',
+      );
+      final auxiliar = BioanalystInfo(
+        name: 'Lic. Auxiliar de Turno',
+        title: 'MICROBIOLOGA CLINICA',
+        code: 'MINSA 99887',
+      );
+      final branch = BranchInDb(
+        id: 'br-double-test',
+        name: 'Laboratorio Biomedic',
+        address: 'Calle Real #10',
+        phone: '1234-5678',
+        bioanalyst: titular,
+        createdAt: nowMs,
+      );
+
+      final template = SingleClinicalOrderTemplate(
+        order: mockOrder,
+        branch: branch,
+        signer: titular,
+        secondarySigner: auxiliar,
+      );
+
+      final doc = await template.buildDocument();
+      final bytes = await doc.save();
+
+      expect(doc.document.pdfPageList.pages.isNotEmpty, isTrue);
+      expect(bytes.isNotEmpty, isTrue);
+    });
   });
 }

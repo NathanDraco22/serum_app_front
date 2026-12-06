@@ -132,6 +132,24 @@ void main() {
       final pdf2 = await GlucosuriaPdfTemplate(order: order, branch: branch).buildDocument();
       final bytes2 = await pdf2.save();
       expect(bytes2, isNotEmpty);
+
+      final titular = BioanalystInfo(name: 'Lic. Titular', title: 'DIRECTOR', code: 'C-1');
+      final auxiliar = BioanalystInfo(name: 'Lic. Auxiliar', title: 'AUXILIAR', code: 'C-2');
+      final pdf1Double = await CurvaGlucosaPdfTemplate(
+        order: order,
+        branch: branch,
+        signer: titular,
+        secondarySigner: auxiliar,
+      ).buildDocument();
+      expect(await pdf1Double.save(), isNotEmpty);
+
+      final pdf2Double = await GlucosuriaPdfTemplate(
+        order: order,
+        branch: branch,
+        signer: titular,
+        secondarySigner: auxiliar,
+      ).buildDocument();
+      expect(await pdf2Double.save(), isNotEmpty);
     });
   });
 }

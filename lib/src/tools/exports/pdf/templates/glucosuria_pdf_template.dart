@@ -13,6 +13,7 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
   final PatientInfo? patientInfo;
   final DoctorInfo? doctorInfo;
   final BioanalystInfo? signer;
+  final BioanalystInfo? secondarySigner;
 
   GlucosuriaPdfTemplate({
     required this.order,
@@ -20,6 +21,7 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
     PatientInfo? patientInfo,
     DoctorInfo? doctorInfo,
     BioanalystInfo? signer,
+    this.secondarySigner,
   }) : patientInfo = patientInfo ?? order.patientInfo,
        doctorInfo = doctorInfo ?? order.doctorInfo,
        signer = signer ?? branch.bioanalyst;
@@ -35,10 +37,12 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
 
     pw.MemoryImage? headerImage;
     pw.MemoryImage? sealImage;
+    pw.MemoryImage? secondarySealImage;
 
     final headerImageUrl = branch.effectiveIsoLogo;
     final effectiveSigner = signer ?? branch.bioanalyst;
     final sealImageUrl = effectiveSigner?.sealUrl;
+    final secondarySealImageUrl = secondarySigner?.sealUrl;
 
     if (headerImageUrl != null && headerImageUrl.isNotEmpty) {
       final bytes = await AppImageCache.getImageBytes(headerImageUrl);
@@ -50,6 +54,16 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
       final bytes = await AppImageCache.getImageBytes(sealImageUrl);
       if (bytes != null) {
         sealImage = pw.MemoryImage(bytes);
+      }
+    }
+    if (secondarySealImageUrl != null && secondarySealImageUrl.isNotEmpty) {
+      if (secondarySealImageUrl == sealImageUrl && sealImage != null) {
+        secondarySealImage = sealImage;
+      } else {
+        final bytes = await AppImageCache.getImageBytes(secondarySealImageUrl);
+        if (bytes != null) {
+          secondarySealImage = pw.MemoryImage(bytes);
+        }
       }
     }
 
@@ -79,7 +93,12 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
               pw.SizedBox(height: 18),
               _buildSummaryTable(split.points),
               pw.Spacer(),
-              _buildSignatureAndFooter(effectiveSigner, sealImage),
+              _buildSignatureAndFooter(
+              effectiveSigner,
+              sealImage,
+              secondarySigner,
+              secondarySealImage,
+            ),
             ],
           );
         },
@@ -448,39 +467,65 @@ class GlucosuriaPdfTemplate implements PdfTemplate {
   pw.Widget _buildSignatureAndFooter(
     BioanalystInfo? effectiveSigner,
     pw.MemoryImage? sealImage,
+    BioanalystInfo? secondSigner,
+    pw.MemoryImage? secondarySealImage,
   ) {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       crossAxisAlignment: pw.CrossAxisAlignment.end,
       children: [
+        pw.Expanded(
+          child: pw.Text(
+            branch.phone.trim().isNotEmpty
+                ? 'Tel: ${branch.phone.trim()}${branch.email?.trim().isNotEmpty == true ? ' | ${branch.email!.trim()}' : ''}'
+                : (branch.email?.trim() ?? ''),
+            style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+          ),
+        ),
+        pw.SizedBox(width: 12),
+        if (secondSigner == null)
+          _buildPdfSignerBlock(effectiveSigner, sealImage, lineWidth: 150)
+        else
+          pw.Row(
+            mainAxisSize: pw.MainAxisSize.min,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              _buildPdfSignerBlock(effectiveSigner, sealImage, lineWidth: 125),
+              pw.SizedBox(width: 14),
+              _buildPdfSignerBlock(secondSigner, secondarySealImage, lineWidth: 125),
+            ],
+          ),
+      ],
+    );
+  }
+
+  pw.Widget _buildPdfSignerBlock(
+    BioanalystInfo? effectiveSigner,
+    pw.MemoryImage? sealImage, {
+    double lineWidth = 150,
+  }) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        if (sealImage != null)
+          pw.Image(sealImage, height: 34, fit: pw.BoxFit.contain)
+        else
+          pw.SizedBox(height: 26),
+        pw.Container(width: lineWidth, height: 0.7, color: PdfColors.black),
+        pw.SizedBox(height: 2),
         pw.Text(
-          branch.phone.trim().isNotEmpty
-              ? 'Tel: ${branch.phone.trim()}${branch.email?.trim().isNotEmpty == true ? ' | ${branch.email!.trim()}' : ''}'
-              : (branch.email?.trim() ?? ''),
-          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+          effectiveSigner?.name.trim().isNotEmpty == true
+              ? effectiveSigner!.name.trim()
+              : 'Responsable de Laboratorio',
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
         ),
-        pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: [
-            if (sealImage != null)
-              pw.Image(sealImage, height: 34, fit: pw.BoxFit.contain)
-            else
-              pw.SizedBox(height: 26),
-            pw.Container(width: 150, height: 0.7, color: PdfColors.black),
-            pw.SizedBox(height: 2),
-            pw.Text(
-              effectiveSigner?.name.trim().isNotEmpty == true
-                  ? effectiveSigner!.name.trim()
-                  : 'Responsable de Laboratorio',
-              style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
-            ),
-            if (effectiveSigner?.title.trim().isNotEmpty == true)
-              pw.Text(
-                effectiveSigner!.title.trim(),
-                style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
-              ),
-          ],
-        ),
+        if (effectiveSigner?.title.trim().isNotEmpty == true)
+          pw.Text(
+            effectiveSigner!.title.trim(),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+          ),
       ],
     );
   }

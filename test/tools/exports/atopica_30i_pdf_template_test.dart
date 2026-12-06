@@ -114,6 +114,22 @@ void main() {
     expect(bytes, isNotEmpty);
   });
 
+  test('Atopica30iPdfTemplate genera un PDF válido con doble sello', () async {
+    final titular = BioanalystInfo(name: 'Lic. Titular', title: 'DIRECTOR', code: 'C-1');
+    final auxiliar = BioanalystInfo(name: 'Lic. Auxiliar', title: 'BIOANALISTA', code: 'C-2');
+    final template = Atopica30iPdfTemplate(
+      order: _atopicaOrder(),
+      branch: _testBranch(),
+      patientInfo: _testPatient(),
+      signer: titular,
+      secondarySigner: auxiliar,
+    );
+
+    final doc = await template.buildDocument();
+    final bytes = await doc.save();
+    expect(bytes, isNotEmpty);
+  });
+
   testWidgets('ClinicalOrderViewer muestra dropdown solo cuando existe formato especial y permite alternar', (
     tester,
   ) async {
