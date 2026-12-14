@@ -1,8 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:serum_business/serum_business.dart';
 
 import '../../../../config/app_theme.dart';
+import '../../../cubits/report_cubit/report_cubit.dart';
+import '../dialogs/cash_movements_report_dialog.dart';
 
 class FinancialReportView extends StatelessWidget {
   final FinancialReportResponse report;
@@ -12,6 +15,7 @@ class FinancialReportView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reportCubit = context.read<ReportCubit>();
     final summary = report.summary;
 
     final totalCash = summary.paymentMethods.cash;
@@ -24,6 +28,34 @@ class FinancialReportView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('cash_movements_report_button'),
+                icon: const Icon(Icons.swap_vert_circle_outlined, size: 18),
+                label: const Text('Movimientos de caja'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () {
+                  showCashMovementsReportDialog(
+                    context,
+                    startDate: reportCubit.state.startDate,
+                    endDate: reportCubit.state.endDate,
+                    branchId: reportCubit.state.branchId,
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
           // Tarjetas KPI Principales
           LayoutBuilder(
             builder: (context, constraints) {

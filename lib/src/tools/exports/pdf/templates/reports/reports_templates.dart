@@ -1,3 +1,4 @@
+export 'cash_movements_report_pdf_template.dart';
 export 'financial_report_pdf_template.dart';
 export 'lab_tests_volume_report_pdf_template.dart';
 export 'pending_balances_report_pdf_template.dart';

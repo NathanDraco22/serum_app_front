@@ -7,6 +7,7 @@ import '../../../cubits/app_session_cubit/app_session_cubit.dart';
 import '../../../cubits/report_cubit/report_cubit.dart';
 import '../../../cubits/report_cubit/report_state.dart';
 import '../../../widgets/gates/permission_gate.dart';
+import '../dialogs/cash_movements_report_dialog.dart';
 import '../widgets/doctors_without_orders_view.dart';
 import '../widgets/financial_report_view.dart';
 import '../widgets/lab_tests_volume_view.dart';
@@ -65,24 +66,52 @@ class _ReportsView extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reportes & Métricas Analíticas',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Reportes & Métricas Analíticas',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Inteligencia de negocio, control de demanda y auditoría de flujo clínico.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 4),
+                        Text(
+                          'Inteligencia de negocio, control de demanda y auditoría de flujo clínico.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.tonalIcon(
+                    key: const Key('reports_header_cash_movements_button'),
+                    icon: const Icon(
+                      Icons.swap_vert_circle_outlined,
+                      size: 18,
+                    ),
+                    label: const Text('Movimientos de caja'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                    ],
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () {
+                      showCashMovementsReportDialog(
+                        context,
+                        startDate: reportState.startDate,
+                        endDate: reportState.endDate,
+                        branchId: reportState.branchId,
+                      );
+                    },
                   ),
                 ],
               ),
@@ -174,6 +203,16 @@ class _ReportsView extends StatelessWidget {
     ReportCubit cubit,
     ThemeData theme,
   ) {
+    if ((state.activeTab == ReportTab.financial ||
+            state.activeTab == ReportTab.shiftsAudit) &&
+        !context.hasAccessLevel(AccessLevels.supervisor)) {
+      return _RestrictedAccessPlaceholder(
+        moduleName: state.activeTab == ReportTab.financial
+            ? 'Reporte Financiero'
+            : 'Auditoría de Turnos',
+      );
+    }
+
     if (state.status == ReportStatus.loading && !_hasDataForTab(state)) {
       return const Center(
         child: CircularProgressIndicator(),
