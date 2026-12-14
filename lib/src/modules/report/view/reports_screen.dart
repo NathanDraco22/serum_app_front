@@ -210,6 +210,14 @@ class _ReportsView extends StatelessWidget {
         moduleName: state.activeTab == ReportTab.financial
             ? 'Reporte Financiero'
             : 'Auditoría de Turnos',
+        onOpenCashMovements: state.activeTab == ReportTab.financial
+            ? () => showCashMovementsReportDialog(
+                  context,
+                  startDate: state.startDate,
+                  endDate: state.endDate,
+                  branchId: state.branchId,
+                )
+            : null,
       );
     }
 
@@ -396,8 +404,12 @@ class _TabItem extends StatelessWidget {
 
 class _RestrictedAccessPlaceholder extends StatelessWidget {
   final String moduleName;
+  final VoidCallback? onOpenCashMovements;
 
-  const _RestrictedAccessPlaceholder({required this.moduleName});
+  const _RestrictedAccessPlaceholder({
+    required this.moduleName,
+    this.onOpenCashMovements,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +456,15 @@ class _RestrictedAccessPlaceholder extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
+            if (onOpenCashMovements != null) ...[
+              const SizedBox(height: 20),
+              FilledButton.tonalIcon(
+                key: const Key('restricted_cash_movements_report_button'),
+                icon: const Icon(Icons.swap_vert_circle_outlined, size: 18),
+                label: const Text('Movimientos de caja'),
+                onPressed: onOpenCashMovements,
+              ),
+            ],
           ],
         ),
       ),
